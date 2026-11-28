@@ -1,73 +1,97 @@
-// Preset storage: localStorage + JSON export/import.
-// A preset is a document template: background + elements (text / zones).
-// An instance is a filled preset: presetId + field values.
-
-const PRESETS_KEY = 'preset-doc.presets.v1'
-const INSTANCES_KEY = 'preset-doc.instances.v1'
+import { supabase } from '../../lib/supabase.js'
 
 export function uid() {
   return Math.random().toString(36).slice(2, 10)
 }
 
-function read(key) {
-  try {
-    const raw = localStorage.getItem(key)
-    return raw ? JSON.parse(raw) : []
-  } catch {
+function mapPresetRow(r) {
+  return {
+    ...(r.doc || {}),
+    id: r.id,
+    name: r.name,
+    createdAt: r.created_at ? new Date(r.created_at).getTime() : Date.now(),
+    updatedAt: r.updated_at ? new Date(r.updated_at).getTime() : Date.now(),
+  }
+}
+
+function mapInstanceRow(r) {
+  return {
+    id: r.id,
+    presetId: r.preset_id,
+    presetName: r.preset_name,
+    name: r.name,
+    values: r.values || {},
+    updatedAt: r.updated_at ? new Date(r.updated_at).getTime() : Date.now(),
+  }
+}
+
+export async function listPresets() {
+  const { data, error } = await supabase.from('presets').select('*').order('updated_at', { ascending: false })
+  if (error) {
+    console.error('listPresets', error)
     return []
   }
+  return data.map(mapPresetRow)
 }
 
-function write(key, value) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value))
-  } catch {
-    // ignore quota errors in demo
+export async function getPreset(id) {
+  const { data, error } = await supabase.from('presets').select('*').eq('id', id).single()
+  if (error) {
+    console.error('getPreset', error)
+    return null
   }
+  return mapPresetRow(data)
 }
 
-export function listPresets() {
-  return read(PRESETS_KEY)
-}
-
-export function getPreset(id) {
-  return listPresets().find((p) => p.id === id) || null
-}
-
-export function savePreset(preset) {
-  const all = listPresets()
-  const idx = all.findIndex((p) => p.id === preset.id)
-  if (idx >= 0) all[idx] = preset
-  else all.push(preset)
-  write(PRESETS_KEY, all)
+export async function savePreset(preset) {
+  const { id, name, createdAt: _c, updatedAt: _u, ...rest } = preset
+  // Strip the id/name from the doc payload since they live as columns.
+  const doc = { ...rest }
+  const row = {
+    id,
+    name,
+    doc,
+    updated_at: new Date().toISOString(),
+  }
+  const { error } = await supabase.from('presets').upsert(row, { onConflict: 'id' })
+  if (error) console.error('savePreset', error)
   return preset
 }
 
-export function deletePreset(id) {
-  write(
-    PRESETS_KEY,
-    listPresets().filter((p) => p.id !== id),
-  )
+export async function deletePreset(id) {
+  const { error } = await supabase.from('presets').delete().eq('id', id)
+  if (error) console.error('deletePreset', error)
 }
 
-export function listInstances() {
-  return read(INSTANCES_KEY)
+export async function listInstances() {
+  const { data, error } = await supabase
+    .from('instances')
+    .select('*')
+    .order('updated_at', { ascending: false })
+  if (error) {
+    console.error('listInstances', error)
+    return []
+  }
+  return data.map(mapInstanceRow)
 }
 
-export function saveInstance(instance) {
-  const all = listInstances()
-  const idx = all.findIndex((i) => i.id === instance.id)
-  if (idx >= 0) all[idx] = instance
-  else all.push(instance)
-  write(INSTANCES_KEY, all)
+export async function saveInstance(instance) {
+  const row = {
+    id: instance.id,
+    preset_id: instance.presetId,
+    preset_name: instance.presetName,
+    name: instance.name,
+    values: instance.values || {},
+    updated_at: new Date().toISOString(),
+  }
+  const { error } = await supabase.from('instances').upsert(row, { onConflict: 'id' })
+  if (error) console.error('saveInstance', error)
   return instance
 }
 
-export function deleteInstance(id) {
-  write(
-    INSTANCES_KEY,
-    listInstances().filter((i) => i.id !== id),
-  )
+export async function deleteInstance(id) {
+  const { error } = await supabase.from('instances').delete().eq('id', id)
+  if (error) console.error('deleteInstance', error)
 }
 
 export function exportJSON(obj, filename) {

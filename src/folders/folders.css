@@ -30,6 +30,14 @@
   border-radius: 4px;
 }
 
+.folders-root .busy {
+  margin-left: auto;
+  color: var(--f-accent-soft);
+  font-size: 12px;
+  font-style: italic;
+  letter-spacing: 0.05em;
+}
+
 .folders-root .crumb-btn {
   background: transparent;
   color: var(--f-text-mute);

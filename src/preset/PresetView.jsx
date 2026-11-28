@@ -34,15 +34,21 @@ export default function PresetView() {
   const [doc, setDoc] = useState(emptyDoc())
   const [selectedId, setSelectedId] = useState(null)
   const [values, setValues] = useState({})
-  const [presets, setPresets] = useState(() => listPresets())
-  const [instances, setInstances] = useState(() => listInstances())
+  const [presets, setPresets] = useState([])
+  const [instances, setInstances] = useState([])
   const [instanceName, setInstanceName] = useState('')
   const [currentInstanceId, setCurrentInstanceId] = useState(null)
+  const [busy, setBusy] = useState(false)
   const canvasRef = useRef(null)
 
+  const refreshLists = async () => {
+    const [p, i] = await Promise.all([listPresets(), listInstances()])
+    setPresets(p)
+    setInstances(i)
+  }
+
   useEffect(() => {
-    setPresets(listPresets())
-    setInstances(listInstances())
+    if (view === 'library') refreshLists()
   }, [view])
 
   const openNewPreset = () => {
@@ -51,16 +57,20 @@ export default function PresetView() {
     setView('design')
   }
 
-  const openPresetForEdit = (id) => {
-    const p = getPreset(id)
+  const openPresetForEdit = async (id) => {
+    setBusy(true)
+    const p = await getPreset(id)
+    setBusy(false)
     if (!p) return
     setDoc(structuredClone(p))
     setSelectedId(null)
     setView('design')
   }
 
-  const openPresetForFill = (id) => {
-    const p = getPreset(id)
+  const openPresetForFill = async (id) => {
+    setBusy(true)
+    const p = await getPreset(id)
+    setBusy(false)
     if (!p) return
     setDoc(p)
     setValues({})
@@ -69,10 +79,12 @@ export default function PresetView() {
     setView('fill')
   }
 
-  const openInstance = (id) => {
+  const openInstance = async (id) => {
     const inst = instances.find((i) => i.id === id)
     if (!inst) return
-    const p = getPreset(inst.presetId)
+    setBusy(true)
+    const p = await getPreset(inst.presetId)
+    setBusy(false)
     if (!p) {
       alert('Preset parent introuvable.')
       return
@@ -84,9 +96,11 @@ export default function PresetView() {
     setView('fill')
   }
 
-  const handleSavePreset = () => {
-    savePreset({ ...doc, updatedAt: Date.now() })
-    setPresets(listPresets())
+  const handleSavePreset = async () => {
+    setBusy(true)
+    await savePreset({ ...doc, updatedAt: Date.now() })
+    await refreshLists()
+    setBusy(false)
     alert(`Preset "${doc.name}" enregistré.`)
   }
 
@@ -94,9 +108,10 @@ export default function PresetView() {
     exportJSON(doc, `${(doc.name || 'preset').replace(/\s+/g, '-')}.json`)
   }
 
-  const handleSaveInstance = () => {
+  const handleSaveInstance = async () => {
     const name = instanceName.trim() || `${doc.name} — ${new Date().toLocaleString('fr-FR')}`
-    const inst = saveInstance({
+    setBusy(true)
+    const inst = await saveInstance({
       id: currentInstanceId || uid(),
       presetId: doc.id,
       presetName: doc.name,
@@ -105,7 +120,8 @@ export default function PresetView() {
       updatedAt: Date.now(),
     })
     setCurrentInstanceId(inst.id)
-    setInstances(listInstances())
+    await refreshLists()
+    setBusy(false)
     alert(`Instance "${name}" enregistrée.`)
   }
 
@@ -136,16 +152,20 @@ export default function PresetView() {
     }
   }
 
-  const handleDeletePreset = (id) => {
+  const handleDeletePreset = async (id) => {
     if (!confirm('Supprimer ce preset ?')) return
-    deletePreset(id)
-    setPresets(listPresets())
+    setBusy(true)
+    await deletePreset(id)
+    await refreshLists()
+    setBusy(false)
   }
 
-  const handleDeleteInstance = (id) => {
+  const handleDeleteInstance = async (id) => {
     if (!confirm('Supprimer cette instance ?')) return
-    deleteInstance(id)
-    setInstances(listInstances())
+    setBusy(true)
+    await deleteInstance(id)
+    await refreshLists()
+    setBusy(false)
   }
 
   const patchElement = (id, patch) => {
@@ -175,6 +195,7 @@ export default function PresetView() {
             {view === 'design' ? 'Édition' : 'Remplissage'} · {doc.name}
           </span>
         ) : null}
+        {busy ? <span className="busy">Synchronisation…</span> : null}
       </div>
       {view === 'library' ? (
         <Library

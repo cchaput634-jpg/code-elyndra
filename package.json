@@ -9,6 +9,7 @@
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
     "html2canvas": "^1.4.1",
     "jspdf": "^2.5.2",
     "motion": "^14.14.0",

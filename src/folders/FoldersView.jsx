@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   addDocument,
   createFolder,
@@ -26,16 +26,24 @@ function iconFor(mime) {
 }
 
 export default function FoldersView() {
-  const [folders, setFolders] = useState(() => listFolders())
-  const [docs, setDocs] = useState(() => listDocuments())
-  const [currentId, setCurrentId] = useState(null) // null = racine
-  const [preview, setPreview] = useState(null) // document in preview
+  const [folders, setFolders] = useState([])
+  const [docs, setDocs] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [currentId, setCurrentId] = useState(null)
+  const [preview, setPreview] = useState(null)
   const [newFolderName, setNewFolderName] = useState('')
+  const [busy, setBusy] = useState(false)
 
-  const refresh = () => {
-    setFolders(listFolders())
-    setDocs(listDocuments())
+  const refresh = async () => {
+    const [f, d] = await Promise.all([listFolders(), listDocuments()])
+    setFolders(f)
+    setDocs(d)
+    setLoading(false)
   }
+
+  useEffect(() => {
+    refresh()
+  }, [])
 
   const breadcrumb = useMemo(() => pathTo(currentId, folders), [currentId, folders])
 
@@ -49,15 +57,17 @@ export default function FoldersView() {
     [docs, currentId],
   )
 
-  const handleCreateFolder = () => {
+  const handleCreateFolder = async () => {
     const name = newFolderName.trim()
     if (!name) return
-    createFolder({ name, parentId: currentId })
+    setBusy(true)
+    await createFolder({ name, parentId: currentId })
     setNewFolderName('')
-    refresh()
+    await refresh()
+    setBusy(false)
   }
 
-  const handleDeleteFolder = (id) => {
+  const handleDeleteFolder = async (id) => {
     const target = folders.find((f) => f.id === id)
     if (!target) return
     if (
@@ -66,24 +76,29 @@ export default function FoldersView() {
       )
     )
       return
-    deleteFolderRecursive(id)
+    setBusy(true)
+    await deleteFolderRecursive(id)
     if (currentId === id) setCurrentId(target.parentId)
-    refresh()
+    await refresh()
+    setBusy(false)
   }
 
-  const handleRenameFolder = (id) => {
+  const handleRenameFolder = async (id) => {
     const target = folders.find((f) => f.id === id)
     if (!target) return
     const name = prompt('Nouveau nom du dossier :', target.name)
     if (!name) return
-    renameFolder(id, name)
-    refresh()
+    setBusy(true)
+    await renameFolder(id, name)
+    await refresh()
+    setBusy(false)
   }
 
-  const handleUpload = (fileList) => {
+  const uploadFiles = async (fileList, folderId) => {
     const files = Array.from(fileList || [])
     if (files.length === 0) return
-    Promise.all(
+    setBusy(true)
+    const prepared = await Promise.all(
       files.map(
         (f) =>
           new Promise((resolve) => {
@@ -98,33 +113,42 @@ export default function FoldersView() {
             reader.readAsDataURL(f)
           }),
       ),
-    ).then((docs) => {
-      docs.forEach((d) => addDocument({ folderId: currentId, ...d }))
-      refresh()
-    })
+    )
+    for (const p of prepared) {
+      await addDocument({ folderId, ...p })
+    }
+    await refresh()
+    setBusy(false)
   }
 
-  const handleDeleteDoc = (id) => {
+  const handleUpload = (fileList) => uploadFiles(fileList, currentId)
+
+  const handleDeleteDoc = async (id) => {
     const target = docs.find((d) => d.id === id)
     if (!target) return
     if (!confirm(`Supprimer « ${target.name} » ?`)) return
-    deleteDocument(id)
-    refresh()
+    setBusy(true)
+    await deleteDocument(id)
+    await refresh()
+    setBusy(false)
   }
 
-  const handleRenameDoc = (id) => {
+  const handleRenameDoc = async (id) => {
     const target = docs.find((d) => d.id === id)
     if (!target) return
     const name = prompt('Nouveau nom :', target.name)
     if (!name) return
-    renameDocument(id, name)
-    refresh()
+    setBusy(true)
+    await renameDocument(id, name)
+    await refresh()
+    setBusy(false)
   }
 
   const handleDownload = (doc) => {
     const a = document.createElement('a')
     a.href = doc.src
     a.download = doc.name
+    a.target = '_blank'
     a.click()
   }
 
@@ -137,69 +161,52 @@ export default function FoldersView() {
     e.dataTransfer.setData('application/x-doc-id', id)
   }
 
-  const handleDropOnFolder = (e, folderId) => {
+  const handleDropOnFolder = async (e, folderId) => {
     e.preventDefault()
     e.stopPropagation()
     const docId = e.dataTransfer.getData('application/x-doc-id')
     const movedFolderId = e.dataTransfer.getData('application/x-folder-id')
     if (docId) {
-      moveDocument(docId, folderId)
-      refresh()
+      setBusy(true)
+      await moveDocument(docId, folderId)
+      await refresh()
+      setBusy(false)
       return
     }
     if (movedFolderId && movedFolderId !== folderId) {
-      moveFolder(movedFolderId, folderId)
-      refresh()
+      setBusy(true)
+      await moveFolder(movedFolderId, folderId)
+      await refresh()
+      setBusy(false)
       return
     }
     if (e.dataTransfer.files?.length) {
-      // External files dropped on a specific folder
-      const prevCur = currentId
-      // temporarily point upload at the drop folder
-      const files = Array.from(e.dataTransfer.files)
-      Promise.all(
-        files.map(
-          (f) =>
-            new Promise((resolve) => {
-              const reader = new FileReader()
-              reader.onload = () =>
-                resolve({
-                  name: f.name,
-                  mime: f.type || 'application/octet-stream',
-                  src: String(reader.result),
-                  size: f.size,
-                })
-              reader.readAsDataURL(f)
-            }),
-        ),
-      ).then((documents) => {
-        documents.forEach((d) => addDocument({ folderId, ...d }))
-        refresh()
-      })
-      setCurrentId(prevCur)
+      await uploadFiles(e.dataTransfer.files, folderId)
     }
   }
 
-  const handleDropOnCurrent = (e) => {
+  const handleDropOnCurrent = async (e) => {
     e.preventDefault()
     if (e.dataTransfer.files?.length) {
-      handleUpload(e.dataTransfer.files)
-    } else {
-      const docId = e.dataTransfer.getData('application/x-doc-id')
-      const movedFolderId = e.dataTransfer.getData('application/x-folder-id')
-      if (docId) {
-        moveDocument(docId, currentId)
-        refresh()
-      } else if (movedFolderId && movedFolderId !== currentId) {
-        moveFolder(movedFolderId, currentId)
-        refresh()
-      }
+      await handleUpload(e.dataTransfer.files)
+      return
+    }
+    const docId = e.dataTransfer.getData('application/x-doc-id')
+    const movedFolderId = e.dataTransfer.getData('application/x-folder-id')
+    if (docId) {
+      setBusy(true)
+      await moveDocument(docId, currentId)
+      await refresh()
+      setBusy(false)
+    } else if (movedFolderId && movedFolderId !== currentId) {
+      setBusy(true)
+      await moveFolder(movedFolderId, currentId)
+      await refresh()
+      setBusy(false)
     }
   }
 
-  const dragOver = (e) => {
-    e.preventDefault()
-  }
+  const dragOver = (e) => e.preventDefault()
 
   return (
     <div className="folders-root">
@@ -227,6 +234,7 @@ export default function FoldersView() {
             </button>
           </span>
         ))}
+        {busy ? <span className="busy">Enregistrement…</span> : null}
       </nav>
 
       <div className="folders-toolbar">
@@ -240,7 +248,7 @@ export default function FoldersView() {
               if (e.key === 'Enter') handleCreateFolder()
             }}
           />
-          <button type="button" className="btn" onClick={handleCreateFolder}>
+          <button type="button" className="btn" onClick={handleCreateFolder} disabled={busy}>
             + Dossier
           </button>
         </div>
@@ -265,7 +273,9 @@ export default function FoldersView() {
         onDragOver={dragOver}
         onDrop={handleDropOnCurrent}
       >
-        {childFolders.length === 0 && childDocs.length === 0 ? (
+        {loading ? (
+          <div className="empty">Chargement depuis Supabase…</div>
+        ) : childFolders.length === 0 && childDocs.length === 0 ? (
           <div className="empty">
             Dossier vide. Créez un sous‑dossier ou importez des documents
             (glissez aussi des fichiers depuis votre bureau).
@@ -287,25 +297,13 @@ export default function FoldersView() {
               {f.name}
             </div>
             <div className="tile-actions">
-              <button
-                type="button"
-                className="tiny"
-                onClick={() => setCurrentId(f.id)}
-              >
+              <button type="button" className="tiny" onClick={() => setCurrentId(f.id)}>
                 Ouvrir
               </button>
-              <button
-                type="button"
-                className="tiny"
-                onClick={() => handleRenameFolder(f.id)}
-              >
+              <button type="button" className="tiny" onClick={() => handleRenameFolder(f.id)}>
                 Renommer
               </button>
-              <button
-                type="button"
-                className="tiny danger"
-                onClick={() => handleDeleteFolder(f.id)}
-              >
+              <button type="button" className="tiny danger" onClick={() => handleDeleteFolder(f.id)}>
                 Supprimer
               </button>
             </div>
@@ -328,25 +326,13 @@ export default function FoldersView() {
               <button type="button" className="tiny" onClick={() => setPreview(d)}>
                 Voir
               </button>
-              <button
-                type="button"
-                className="tiny"
-                onClick={() => handleDownload(d)}
-              >
+              <button type="button" className="tiny" onClick={() => handleDownload(d)}>
                 Télécharger
               </button>
-              <button
-                type="button"
-                className="tiny"
-                onClick={() => handleRenameDoc(d.id)}
-              >
+              <button type="button" className="tiny" onClick={() => handleRenameDoc(d.id)}>
                 Renommer
               </button>
-              <button
-                type="button"
-                className="tiny danger"
-                onClick={() => handleDeleteDoc(d.id)}
-              >
+              <button type="button" className="tiny danger" onClick={() => handleDeleteDoc(d.id)}>
                 Supprimer
               </button>
             </div>
@@ -360,11 +346,7 @@ export default function FoldersView() {
             <header className="overlay-head">
               <h3>{preview.name}</h3>
               <div className="row">
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => handleDownload(preview)}
-                >
+                <button type="button" className="btn" onClick={() => handleDownload(preview)}>
                   Télécharger
                 </button>
                 <button type="button" className="btn" onClick={() => setPreview(null)}>

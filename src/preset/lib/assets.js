@@ -1,9 +1,4 @@
-// Asset library: a palette of reusable images (signatures, seals, stamps…).
-// Built-in assets live in /public and are seeded on first launch. The user
-// can add their own via the sidebar — they are stored as data URLs in
-// localStorage alongside the catalog.
-
-const ASSETS_KEY = 'preset-doc.assets.v1'
+import { supabase, STORAGE_BUCKET } from '../../lib/supabase.js'
 
 const BUILT_IN = [
   {
@@ -15,49 +10,76 @@ const BUILT_IN = [
   },
 ]
 
-function read() {
-  try {
-    const raw = localStorage.getItem(ASSETS_KEY)
-    return raw ? JSON.parse(raw) : []
-  } catch {
-    return []
-  }
-}
-
-function write(arr) {
-  try {
-    localStorage.setItem(ASSETS_KEY, JSON.stringify(arr))
-  } catch {
-    // quota
-  }
-}
-
-export function listAssets() {
-  const user = read()
-  return [...BUILT_IN, ...user]
-}
-
-export function addUserAsset({ name, src, category = 'autre' }) {
-  const user = read()
-  const asset = {
-    id: `user-${Math.random().toString(36).slice(2, 10)}`,
-    name,
-    category,
-    src,
+function mapAssetRow(r) {
+  const publicUrl = r.storage_path
+    ? supabase.storage.from(STORAGE_BUCKET).getPublicUrl(r.storage_path).data.publicUrl
+    : null
+  return {
+    id: r.id,
+    name: r.name,
+    category: r.category || 'autre',
+    src: publicUrl,
+    storagePath: r.storage_path,
     builtin: false,
-    createdAt: Date.now(),
+    createdAt: r.created_at ? new Date(r.created_at).getTime() : Date.now(),
   }
-  user.push(asset)
-  write(user)
-  return asset
 }
 
-export function deleteUserAsset(id) {
-  const user = read().filter((a) => a.id !== id)
-  write(user)
+export async function listAssets() {
+  const { data, error } = await supabase
+    .from('assets')
+    .select('*')
+    .order('created_at', { ascending: false })
+  if (error) {
+    console.error('listAssets', error)
+    return [...BUILT_IN]
+  }
+  return [...BUILT_IN, ...data.map(mapAssetRow)]
 }
 
-export function renameUserAsset(id, name) {
-  const user = read().map((a) => (a.id === id ? { ...a, name } : a))
-  write(user)
+export async function addUserAsset({ name, src, category = 'autre' }) {
+  // src is a data URL from FileReader; upload the blob to Storage.
+  let blob
+  if (typeof src === 'string' && src.startsWith('data:')) {
+    blob = await (await fetch(src)).blob()
+  } else if (src instanceof Blob) {
+    blob = src
+  } else {
+    blob = new Blob([src])
+  }
+  const id = `user-${Math.random().toString(36).slice(2, 10)}`
+  const ext = (blob.type || '').split('/')[1] || 'bin'
+  const path = `assets/${id}.${ext}`
+  const { error: upErr } = await supabase.storage
+    .from(STORAGE_BUCKET)
+    .upload(path, blob, { contentType: blob.type || 'image/png', upsert: false })
+  if (upErr) {
+    console.error('addUserAsset upload', upErr)
+    return null
+  }
+  const row = { id, name, category, storage_path: path }
+  const { data, error } = await supabase.from('assets').insert(row).select().single()
+  if (error) {
+    console.error('addUserAsset insert', error)
+    await supabase.storage.from(STORAGE_BUCKET).remove([path])
+    return null
+  }
+  return mapAssetRow(data)
+}
+
+export async function deleteUserAsset(id) {
+  const { data: row } = await supabase
+    .from('assets')
+    .select('storage_path')
+    .eq('id', id)
+    .single()
+  if (row?.storage_path) {
+    await supabase.storage.from(STORAGE_BUCKET).remove([row.storage_path])
+  }
+  await supabase.from('assets').delete().eq('id', id)
+}
+
+export async function renameUserAsset(id, name) {
+  const { error } = await supabase.from('assets').update({ name }).eq('id', id)
+  if (error) console.error('renameUserAsset', error)
 }

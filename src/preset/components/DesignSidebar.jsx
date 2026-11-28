@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BG_PRESETS, FONTS } from '../lib/constants.js'
 import { uid } from '../lib/presets.js'
 import {
@@ -16,8 +16,11 @@ export default function DesignSidebar({
   onExportPreset,
 }) {
   const selected = doc.elements.find((e) => e.id === selectedId) || null
-  const [assets, setAssets] = useState(() => listAssets())
-  const refresh = () => setAssets(listAssets())
+  const [assets, setAssets] = useState([])
+  const refresh = async () => setAssets(await listAssets())
+  useEffect(() => {
+    refresh()
+  }, [])
 
   const onBgFile = (e) => {
     const f = e.target.files?.[0]
@@ -79,19 +82,19 @@ export default function DesignSidebar({
     const f = e.target.files?.[0]
     if (!f) return
     const reader = new FileReader()
-    reader.onload = () => {
+    reader.onload = async () => {
       const name = f.name.replace(/\.[^.]+$/, '')
-      addUserAsset({ name, src: String(reader.result) })
-      refresh()
+      await addUserAsset({ name, src: String(reader.result) })
+      await refresh()
     }
     reader.readAsDataURL(f)
     e.target.value = ''
   }
 
-  const removeAsset = (id) => {
+  const removeAsset = async (id) => {
     if (!confirm('Retirer cet asset de votre bibliothèque ?')) return
-    deleteUserAsset(id)
-    refresh()
+    await deleteUserAsset(id)
+    await refresh()
   }
 
   const patchSelected = (patch) => {
