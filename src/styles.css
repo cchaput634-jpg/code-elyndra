@@ -826,11 +826,47 @@ mark {
 }
 
 @media (max-width: 720px) {
-  .book-stage {
-    aspect-ratio: 3 / 4;
-    min-height: 520px;
+  .app {
+    padding: 16px 12px;
   }
+  .app-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .brand h1 { font-size: 20px; }
+  .sigil { font-size: 34px; }
+  .tabs {
+    width: 100%;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tab {
+    padding: 8px 12px;
+    font-size: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .book-stage {
+    height: calc(100vh - 260px);
+    min-height: 480px;
+    padding: 4px 0 8px;
+  }
+  .book-controls { gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .ctrl { padding: 6px 10px; font-size: 11px; }
+  .ctrl.close { flex-basis: 100%; }
+
   .search-controls { padding: 14px; }
   .field { min-width: 100%; }
   .results { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 480px) {
+  .tab { padding: 7px 10px; font-size: 11px; letter-spacing: 0.05em; }
+  .brand { gap: 10px; }
+  .sigil { font-size: 28px; }
+  .brand h1 { font-size: 17px; }
 }

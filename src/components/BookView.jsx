@@ -3,6 +3,18 @@ import HTMLFlipBook from 'react-pageflip'
 import { AnimatePresence, motion } from 'motion/react'
 import { PREAMBULE, SECTIONS } from '../data/articles.js'
 
+function useIsMobile(threshold = 720) {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth <= threshold : false,
+  )
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth <= threshold)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [threshold])
+  return isMobile
+}
+
 const Page = forwardRef(function Page({ children, className = '' }, ref) {
   return (
     <div className={`page ${className}`} ref={ref} data-density="soft">
@@ -34,6 +46,7 @@ export default function BookView() {
   const flipRef = useRef(null)
   const [pageIndex, setPageIndex] = useState(0)
   const [state, setState] = useState('closed') // 'closed' | 'open'
+  const isMobile = useIsMobile()
 
   const pages = useMemo(() => {
     const list = []
@@ -56,9 +69,10 @@ export default function BookView() {
   }, [])
 
   const totalPages = pages.length
-  // Spreads are (0,1), (2,3), ... Final spread starts at totalPages-2.
+  // In landscape (spread), the final spread starts at totalPages-2.
+  // In portrait (single page), the last page is at totalPages-1.
   const atStart = pageIndex <= 0
-  const atEnd = pageIndex >= totalPages - 2
+  const atEnd = pageIndex >= totalPages - (isMobile ? 1 : 2)
 
   // Reset the book to the first spread shortly after it closes, so the
   // next opening always starts fresh. Delay matches the cover-close
@@ -95,7 +109,9 @@ export default function BookView() {
             ◀ Précédente
           </button>
           <span className="page-count">
-            Pages {Math.min(pageIndex + 1, totalPages)}–{Math.min(pageIndex + 2, totalPages)} / {totalPages}
+            {isMobile
+              ? `Page ${Math.min(pageIndex + 1, totalPages)} / ${totalPages}`
+              : `Pages ${Math.min(pageIndex + 1, totalPages)}–${Math.min(pageIndex + 2, totalPages)} / ${totalPages}`}
           </span>
           <button
             className="ctrl"
@@ -126,9 +142,10 @@ export default function BookView() {
           style={{ pointerEvents: state === 'open' ? 'auto' : 'none' }}
         >
           <HTMLFlipBook
+            key={isMobile ? 'portrait' : 'landscape'}
             ref={flipRef}
-            width={460}
-            height={640}
+            width={isMobile ? 340 : 460}
+            height={isMobile ? 540 : 640}
             size="stretch"
             minWidth={280}
             maxWidth={560}
@@ -137,7 +154,7 @@ export default function BookView() {
             drawShadow
             flippingTime={900}
             showCover={false}
-            usePortrait={false}
+            usePortrait={isMobile}
             mobileScrollSupport={true}
             maxShadowOpacity={0.45}
             startZIndex={0}
