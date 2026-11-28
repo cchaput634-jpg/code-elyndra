@@ -218,75 +218,100 @@
 
 .folders-root .row { display: flex; gap: 8px; }
 
-/* Preview overlay */
+/* Preview window (draggable + resizable via react-rnd) */
 
-.folders-root .overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.75);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.preview-rnd {
   z-index: 50;
-  padding: 24px;
 }
 
-.folders-root .overlay-box {
+.preview-rnd .overlay-box {
+  width: 100%;
+  height: 100%;
   background: #0e0e18;
-  border: 1px solid var(--f-panel-br);
+  border: 1px solid rgba(200, 200, 230, 0.25);
   border-radius: 6px;
-  width: min(1100px, 95vw);
-  height: min(85vh, 900px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
+  color: #ede6d4;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
-.folders-root .overlay-head {
+.preview-rnd .overlay-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--f-panel-br);
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(200, 200, 230, 0.15);
+  cursor: move;
+  user-select: none;
+  background: linear-gradient(180deg, #16162a, #0e0e18);
 }
 
-.folders-root .overlay-head h3 {
+.preview-rnd .overlay-head:active { cursor: grabbing; }
+
+.preview-rnd .overlay-head h3 {
   margin: 0;
   font-family: 'Cinzel', serif;
   font-weight: 500;
   font-size: 15px;
   letter-spacing: 0.1em;
-  color: var(--f-accent-soft);
+  color: #e7c577;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  min-width: 0;
+  flex: 1;
 }
 
-.folders-root .overlay-body {
+.preview-rnd .overlay-body {
   flex: 1;
   min-height: 0;
   background: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: auto;
 }
 
-.folders-root .overlay-body img,
-.folders-root .overlay-body iframe {
+.preview-rnd .overlay-body img,
+.preview-rnd .overlay-body iframe {
   width: 100%;
   height: 100%;
   border: none;
 }
 
-.folders-root .overlay-body img {
+.preview-rnd .overlay-body img {
   object-fit: contain;
   background: #fff;
 }
 
-.folders-root .overlay-fallback {
+.preview-rnd .overlay-fallback {
   color: #444;
   font-style: italic;
   padding: 24px;
   text-align: center;
 }
+
+.preview-rnd .row { display: flex; gap: 6px; flex-shrink: 0; }
+
+.preview-rnd .tiny {
+  background: transparent;
+  color: #a8a39a;
+  border: 1px solid rgba(200, 200, 230, 0.2);
+  padding: 4px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+
+.preview-rnd .tiny:hover {
+  color: #e7c577;
+  border-color: #c69748;
+}
+
+.preview-rnd.is-max { border-radius: 0; }
+.preview-rnd.is-max .overlay-box { border-radius: 0; }

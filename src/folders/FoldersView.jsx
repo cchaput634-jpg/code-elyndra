@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Rnd } from 'react-rnd'
 import {
   addDocument,
   createFolder,
@@ -14,6 +15,77 @@ import {
   renameFolder,
 } from './lib/storage.js'
 import './folders.css'
+
+function PreviewWindow({ preview, onClose, onDownload }) {
+  const defaultW = Math.min(1000, Math.max(320, (typeof window !== 'undefined' ? window.innerWidth : 800) - 40))
+  const defaultH = Math.min(760, Math.max(360, (typeof window !== 'undefined' ? window.innerHeight : 600) - 80))
+  const [maximized, setMaximized] = useState(false)
+  const [rect, setRect] = useState({
+    x: Math.max(20, Math.round(((typeof window !== 'undefined' ? window.innerWidth : 1000) - defaultW) / 2)),
+    y: Math.max(20, Math.round(((typeof window !== 'undefined' ? window.innerHeight : 800) - defaultH) / 4)),
+    w: defaultW,
+    h: defaultH,
+  })
+
+  const toggleMax = () => setMaximized((m) => !m)
+
+  const effective = maximized
+    ? { x: 0, y: 0, w: window.innerWidth, h: window.innerHeight }
+    : rect
+
+  return (
+    <Rnd
+      className={`preview-rnd ${maximized ? 'is-max' : ''}`}
+      size={{ width: effective.w, height: effective.h }}
+      position={{ x: effective.x, y: effective.y }}
+      minWidth={320}
+      minHeight={240}
+      bounds="window"
+      dragHandleClassName="overlay-head"
+      disableDragging={maximized}
+      enableResizing={!maximized}
+      onDragStop={(_, d) => setRect((r) => ({ ...r, x: d.x, y: d.y }))}
+      onResizeStop={(_, __, ref, ___, pos) =>
+        setRect({
+          w: parseFloat(ref.style.width),
+          h: parseFloat(ref.style.height),
+          x: pos.x,
+          y: pos.y,
+        })
+      }
+    >
+      <div className="overlay-box" onClick={(e) => e.stopPropagation()}>
+        <header className="overlay-head">
+          <h3>{preview.name}</h3>
+          <div className="row">
+            <button type="button" className="tiny" onClick={onDownload}>
+              Télécharger
+            </button>
+            <button type="button" className="tiny" onClick={toggleMax}>
+              {maximized ? 'Réduire' : 'Agrandir'}
+            </button>
+            <button type="button" className="tiny" onClick={onClose}>
+              Fermer
+            </button>
+          </div>
+        </header>
+        <div className="overlay-body">
+          {preview.mime?.startsWith('image/') ? (
+            <img src={preview.src} alt={preview.name} />
+          ) : preview.mime === 'application/pdf' ? (
+            <iframe title={preview.name} src={preview.src} />
+          ) : preview.mime?.startsWith('text/') ? (
+            <iframe title={preview.name} src={preview.src} />
+          ) : (
+            <div className="overlay-fallback">
+              Aperçu indisponible pour ce format. Utilisez Télécharger.
+            </div>
+          )}
+        </div>
+      </div>
+    </Rnd>
+  )
+}
 
 function iconFor(mime) {
   if (!mime) return '📄'
@@ -341,34 +413,11 @@ export default function FoldersView() {
       </div>
 
       {preview ? (
-        <div className="overlay" onClick={() => setPreview(null)}>
-          <div className="overlay-box" onClick={(e) => e.stopPropagation()}>
-            <header className="overlay-head">
-              <h3>{preview.name}</h3>
-              <div className="row">
-                <button type="button" className="btn" onClick={() => handleDownload(preview)}>
-                  Télécharger
-                </button>
-                <button type="button" className="btn" onClick={() => setPreview(null)}>
-                  Fermer
-                </button>
-              </div>
-            </header>
-            <div className="overlay-body">
-              {preview.mime?.startsWith('image/') ? (
-                <img src={preview.src} alt={preview.name} />
-              ) : preview.mime === 'application/pdf' ? (
-                <iframe title={preview.name} src={preview.src} />
-              ) : preview.mime?.startsWith('text/') ? (
-                <iframe title={preview.name} src={preview.src} />
-              ) : (
-                <div className="overlay-fallback">
-                  Aperçu indisponible pour ce format. Utilisez Télécharger.
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+        <PreviewWindow
+          preview={preview}
+          onClose={() => setPreview(null)}
+          onDownload={() => handleDownload(preview)}
+        />
       ) : null}
     </div>
   )
