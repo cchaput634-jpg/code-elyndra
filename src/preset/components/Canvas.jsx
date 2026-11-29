@@ -121,6 +121,7 @@ export default function Canvas({
             mode={mode}
             selected={selectedId === el.id}
             value={values?.[el.id] ?? ''}
+            scale={scale}
             onSelect={() => onSelect(el.id)}
             onChange={(patch) => onChange(el.id, patch)}
             onFill={(v) => onFillChange(el.id, v)}
@@ -131,7 +132,7 @@ export default function Canvas({
   )
 }
 
-function ElementView({ el, mode, selected, value, onSelect, onChange, onFill }) {
+function ElementView({ el, mode, selected, value, onSelect, onChange, onFill, scale = 1 }) {
   const isZone = el.kind === 'zone'
   const isImageZone = el.kind === 'image-zone'
   const isImage = el.kind === 'image'
@@ -306,6 +307,7 @@ function ElementView({ el, mode, selected, value, onSelect, onChange, onFill }) 
         editing ? 'is-editing' : '',
         disabled ? 'is-disabled' : '',
       ].join(' ')}
+      scale={scale}
       size={{ width: el.w, height: el.h }}
       position={{ x: el.x, y: el.y }}
       bounds="parent"

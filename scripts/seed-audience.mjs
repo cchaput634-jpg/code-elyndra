@@ -8,6 +8,13 @@ const SUPABASE_KEY = 'sb_publishable_oiZmmtVo_eHXTcwb1VsKQQ_Y0T6YaTg'
 const INK = '#1a1206'
 const INK_SOFT = '#2c2113'
 
+// User-uploaded SVG asset for the decorative separator
+const ASSETS_BASE =
+  'https://cnvturhfhcjfxnblzdrw.supabase.co/storage/v1/object/public/elyndra/'
+const SEPARATOR_SVG = `${ASSETS_BASE}assets/user-oxkjsdt6.svg+xml`
+// Built-in balance sceau (shipped in /public)
+const BALANCE_PNG = '/asset-balance-justice.png'
+
 let seq = 0
 const id = (prefix) => `${prefix}-${(seq++).toString(36)}`
 
@@ -47,67 +54,87 @@ function image(opts) {
   }
 }
 
+// Decorative separator (user SVG). The SVG is 500x40 → 12.5:1.
+function sep({ y, w = 360 }) {
+  const h = Math.round(w / 12.5)
+  return image({
+    src: SEPARATOR_SVG,
+    x: Math.round((794 - w) / 2),
+    y,
+    w,
+    h,
+    opacity: 0.9,
+  })
+}
+
 function buildDoc({ idPrefix, title, subject, publicityParagraph }) {
   seq = 0
+  // Document margins
+  const M = 70
+  const INNER_W = 794 - 2 * M
+
   const elements = [
-    // Balance de justice, grand emblème centré en tête
+    // Balance de justice, emblème centré en tête
     image({
-      src: '/asset-balance-justice.png',
-      x: 320, y: 30, w: 160, h: 130,
+      src: BALANCE_PNG,
+      x: 337, y: 30, w: 120, h: 102,
       opacity: 0.95,
     }),
 
-    // Header title left (two lines)
+    // Header title gauche (deux lignes), en face de la balance
     text({
       text: 'Bureau du',
-      x: 60, y: 60, w: 260, h: 42,
-      font: 'cinzel', fontSize: 24, bold: true, align: 'center',
+      x: M, y: 55, w: 260, h: 38,
+      font: 'cinzel', fontSize: 23, bold: true, align: 'center',
     }),
     text({
       text: "Juge d'Elyndra",
-      x: 60, y: 102, w: 260, h: 42,
-      font: 'cinzel', fontSize: 24, bold: true, align: 'center',
+      x: M, y: 92, w: 260, h: 38,
+      font: 'cinzel', fontSize: 23, bold: true, align: 'center',
     }),
 
     // Date zone top-right
     zone({
-      label: 'Lieu et date du courrier',
-      x: 460, y: 95, w: 260, h: 34,
-      font: 'cormorant', fontSize: 18, italic: true, align: 'right',
+      label: 'Lieu et date',
+      x: 470, y: 95, w: 254, h: 34,
+      font: 'cormorant', fontSize: 17, italic: true, align: 'right',
     }),
 
     // Main title
     text({
       text: "Notification officielle d'audience",
-      x: 50, y: 195, w: 694, h: 50,
-      font: 'cinzel', fontSize: 28, bold: true, align: 'center',
+      x: 20, y: 175, w: 754, h: 50,
+      font: 'cinzel', fontSize: 27, bold: true, align: 'center',
     }),
+
+    // Un seul séparateur, juste sous le titre
+    sep({ y: 230 }),
 
     // "À l'attention de :"
     text({
       text: "À l'attention de :",
-      x: 70, y: 285, w: 300, h: 28,
+      x: M, y: 275, w: 300, h: 26,
       fontSize: 17, bold: true,
     }),
 
-    // Zone noms
+    // Zone noms, alignée avec les paragraphes
     zone({
       label: 'Noms des destinataires (un par ligne)',
-      x: 110, y: 318, w: 600, h: 90,
+      x: M, y: 305, w: INNER_W, h: 70,
       fontSize: 16,
     }),
 
     // Objet
     text({
       text: `Objet : ${subject}`,
-      x: 70, y: 430, w: 654, h: 28,
+      x: M, y: 395, w: INNER_W, h: 26,
       fontSize: 16, bold: true,
     }),
 
     // Body intro
     text({
       text: 'Madame, Monsieur,',
-      x: 70, y: 480, w: 654, h: 26,
+      x: M, y: 440, w: INNER_W, h: 22,
       fontSize: 15,
     }),
 
@@ -115,27 +142,31 @@ function buildDoc({ idPrefix, title, subject, publicityParagraph }) {
     text({
       text:
         "Par la présente, je vous informe qu'une audience vous concernant se tiendra",
-      x: 70, y: 515, w: 654, h: 26,
+      x: M, y: 470, w: INNER_W, h: 22,
     }),
 
-    // Zone date / heure / lieu (une seule ligne libre, affichée en gras)
+    // Zone date / heure / lieu
     zone({
       label: 'Date, heure et lieu de l’audience',
-      x: 70, y: 544, w: 654, h: 32,
+      x: M, y: 496, w: INNER_W, h: 30,
       fontSize: 16, bold: true,
     }),
 
-    // Suite paragraphe 1
+    // Début de phrase fixe
     text({
-      text:
-        "à la suite des événements survenus le 21 octobre devant la Chancellerie.",
-      x: 70, y: 580, w: 654, h: 26,
+      text: 'à la suite',
+      x: M, y: 532, w: 68, h: 22,
+    }),
+    // Zone pour la suite de la phrase
+    zone({
+      label: 'Suite de la phrase (événements précis)',
+      x: M + 70, y: 530, w: INNER_W - 70, h: 26,
     }),
 
     // Paragraphe 2 — variante publique / huis clos
     text({
       text: publicityParagraph,
-      x: 70, y: 625, w: 654, h: 60,
+      x: M, y: 575, w: INNER_W, h: 56,
       fontSize: 15,
     }),
 
@@ -143,48 +174,62 @@ function buildDoc({ idPrefix, title, subject, publicityParagraph }) {
     text({
       text:
         'Afin de préparer votre défense, vous disposez des possibilités suivantes : vous faire assister ou représenter par un avocat de votre choix ; prendre directement contact avec moi afin d’obtenir votre dossier d’accusation et de connaître les faits qui vous sont reprochés ; présenter au tribunal les éléments, témoignages et preuves utiles à votre défense.',
-      x: 70, y: 700, w: 654, h: 95,
+      x: M, y: 640, w: INNER_W, h: 95,
     }),
 
     // Paragraphe 4 — absence pour motif légitime
     text({
       text:
-        "En cas d'absence pour un motif légitime, vous devrez en informer le tribunal dès que possible. Selon les circonstances, votre avocat pourra vous représenter et la décision vous sera notifiée à votre retour, avec application des éventuelles sanctions à ce moment-là. Le tribunal pourra également décider de reporter l’audience si votre présence est nécessaire.",
-      x: 70, y: 805, w: 654, h: 100,
+        "En cas d'absence pour un motif légitime, vous devrez en informer le tribunal dès que possible. Selon les circonstances, votre avocat pourra vous représenter et la décision vous sera notifiée à votre retour, avec application des éventuelles sanctions à ce moment-là.",
+      x: M, y: 745, w: INNER_W, h: 76,
     }),
 
     // Paragraphe 5 — absence injustifiée
     text({
       text:
-        "En cas d'absence injustifiée, l'audience pourra se tenir sans vous. Les faits reprochés seront alors examinés sur la base des éléments disponibles, sans que vous puissiez présenter personnellement votre défense. Une décision pourra être rendue en votre absence.",
-      x: 70, y: 915, w: 654, h: 80,
+        "En cas d'absence injustifiée, l'audience pourra se tenir sans vous. Les faits reprochés seront alors examinés sur la base des éléments disponibles, sans que vous puissiez présenter personnellement votre défense.",
+      x: M, y: 830, w: INNER_W, h: 60,
     }),
 
-    // Zone signature manuscrite
+    // Libellé "Signature"
+    text({
+      text: 'Signature',
+      x: 420, y: 930, w: 260, h: 24,
+      font: 'cinzel', fontSize: 14, bold: true, align: 'center',
+    }),
+
+    // Zone signature manuscrite (à remplir)
     zone({
-      label: 'Signature (nom du juge, rendu manuscrit)',
-      x: 400, y: 1000, w: 280, h: 60,
-      font: 'belle-aurore', fontSize: 38, align: 'center',
+      label: 'Signature (manuscrite)',
+      x: 420, y: 956, w: 260, h: 56,
+      font: 'belle-aurore', fontSize: 34, align: 'center',
+    }),
+
+    // Trait horizontal sous la signature
+    text({
+      text: '────────────────────────',
+      x: 420, y: 1010, w: 260, h: 14,
+      fontSize: 14, align: 'center', color: INK_SOFT,
     }),
 
     // Zone nom imprimé + titre
     zone({
-      label: 'Nom imprimé et titre du juge',
-      x: 400, y: 1062, w: 280, h: 44,
-      font: 'cinzel', fontSize: 12, align: 'center', bold: true,
+      label: 'Nom imprimé et titre',
+      x: 420, y: 1022, w: 260, h: 38,
+      font: 'cinzel', fontSize: 11, align: 'center', bold: true,
     }),
 
     // Sceau à côté de la signature
     image({
-      src: '/asset-balance-justice.png',
-      x: 690, y: 1000, w: 90, h: 70,
+      src: BALANCE_PNG,
+      x: 692, y: 956, w: 80, h: 68,
       opacity: 0.9,
     }),
 
     // Devise en bas à gauche
     text({
       text: 'La balance ne penchera pas.',
-      x: 70, y: 1080, w: 320, h: 24,
+      x: M, y: 1000, w: 290, h: 22,
       font: 'cormorant', fontSize: 14, italic: true,
       color: INK_SOFT,
     }),
