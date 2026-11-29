@@ -25,7 +25,7 @@
   gap: 4px;
   align-items: center;
   padding: 10px 14px;
-  background: transparent;
+  background: var(--stage-bg-2);
   border: none;
   border-bottom: 1px solid rgba(200, 200, 230, 0.12);
   border-radius: 0;
@@ -123,7 +123,7 @@
   gap: 12px;
   min-height: 200px;
   padding: 12px 4px;
-  background: transparent;
+  background: var(--stage-bg-2);
   border: none;
 }
 
@@ -140,8 +140,8 @@
 }
 
 .folders-root .tile {
-  background: var(--f-panel);
-  border: 1px solid var(--f-panel-br);
+  background: var(--stage-bg-2);
+  border: 1px solid rgba(201, 165, 95, 0.35);
   border-radius: 4px;
   padding: 14px 12px;
   display: flex;

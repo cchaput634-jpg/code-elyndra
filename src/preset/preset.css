@@ -76,8 +76,8 @@
 }
 
 .preset-root .lib-card {
-  background: var(--p-panel);
-  border: 1px solid var(--p-panel-br);
+  background: var(--stage-bg-2);
+  border: 1px solid rgba(201, 165, 95, 0.35);
   border-radius: 4px;
   padding: 16px;
 }
@@ -108,7 +108,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  background: transparent;
+  background: var(--stage-bg-2);
   border: none;
 }
 
@@ -280,8 +280,8 @@
 /* Sidebar */
 
 .preset-root .sidebar {
-  background: var(--p-panel);
-  border: 1px solid var(--p-panel-br);
+  background: var(--stage-bg-2);
+  border: 1px solid rgba(201, 165, 95, 0.35);
   border-radius: 4px;
   padding: 20px;
   overflow-y: auto;

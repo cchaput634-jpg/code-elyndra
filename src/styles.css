@@ -57,6 +57,7 @@ body::before {
   align-items: flex-end;
   gap: 16px;
   padding-bottom: 20px;
+  background: var(--stage-bg-2);
   border-bottom: 1px solid rgba(201, 165, 95, 0.35);
   margin-bottom: 24px;
 }
