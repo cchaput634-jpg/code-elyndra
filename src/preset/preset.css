@@ -108,11 +108,8 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  background:
-    repeating-linear-gradient(45deg, rgba(255,255,255,0.015) 0 2px, transparent 2px 8px),
-    rgba(10, 10, 20, 0.5);
-  border: 1px solid var(--p-panel-br);
-  border-radius: 4px;
+  background: transparent;
+  border: none;
 }
 
 /* Canvas */

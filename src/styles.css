@@ -31,32 +31,13 @@ html, body, #root {
 body {
   font-family: var(--serif-body);
   color: var(--ink);
-  background:
-    radial-gradient(1200px 700px at 20% -10%, rgba(80, 140, 230, 0.22), transparent 60%),
-    radial-gradient(1000px 600px at 110% 10%, rgba(40, 90, 180, 0.28), transparent 60%),
-    radial-gradient(900px 600px at 50% 120%, rgba(10, 20, 60, 0.6), transparent 60%),
-    linear-gradient(180deg, var(--stage-bg-1), var(--stage-bg-2) 60%, var(--stage-bg-3));
+  background: var(--stage-bg-2);
   min-height: 100%;
   overflow-x: hidden;
 }
 
 body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background-image:
-    radial-gradient(1px 1px at 20px 30px, var(--star), transparent 50%),
-    radial-gradient(1px 1px at 120px 80px, rgba(245, 225, 176, 0.7), transparent 50%),
-    radial-gradient(1px 1px at 200px 160px, rgba(245, 225, 176, 0.5), transparent 50%),
-    radial-gradient(1.5px 1.5px at 340px 50px, var(--star), transparent 50%),
-    radial-gradient(1px 1px at 420px 220px, rgba(245, 225, 176, 0.6), transparent 50%),
-    radial-gradient(1px 1px at 540px 120px, rgba(245, 225, 176, 0.45), transparent 50%),
-    radial-gradient(1px 1px at 640px 290px, rgba(245, 225, 176, 0.6), transparent 50%),
-    radial-gradient(1px 1px at 760px 60px, rgba(245, 225, 176, 0.5), transparent 50%);
-  background-size: 820px 320px;
-  opacity: 0.6;
-  z-index: 0;
+  content: none;
 }
 
 .app {

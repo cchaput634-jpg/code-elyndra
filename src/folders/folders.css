@@ -25,9 +25,10 @@
   gap: 4px;
   align-items: center;
   padding: 10px 14px;
-  background: var(--f-panel);
-  border: 1px solid var(--f-panel-br);
-  border-radius: 4px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(200, 200, 230, 0.12);
+  border-radius: 0;
 }
 
 .folders-root .busy {
@@ -121,10 +122,9 @@
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 12px;
   min-height: 200px;
-  padding: 12px;
-  background: rgba(10, 10, 20, 0.35);
-  border: 1px dashed var(--f-panel-br);
-  border-radius: 4px;
+  padding: 12px 4px;
+  background: transparent;
+  border: none;
 }
 
 .folders-root .empty {
