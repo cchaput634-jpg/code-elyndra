@@ -17,6 +17,7 @@ export const FONTS = [
   { id: 'im-fell', label: 'IM Fell English', stack: '"IM Fell English", serif' },
   { id: 'pirata', label: 'Pirata One', stack: '"Pirata One", cursive' },
   { id: 'unifraktur', label: 'UnifrakturMaguntia', stack: '"UnifrakturMaguntia", cursive' },
+  { id: 'belle-aurore', label: 'La Belle Aurore', stack: '"La Belle Aurore", cursive' },
 ]
 
 export function fontStackOf(id) {

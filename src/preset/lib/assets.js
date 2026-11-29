@@ -8,6 +8,13 @@ const BUILT_IN = [
     src: '/asset-signature-alice.png',
     builtin: true,
   },
+  {
+    id: 'builtin-balance-justice',
+    name: 'Balance de la justice',
+    category: 'sceau',
+    src: '/asset-balance-justice.png',
+    builtin: true,
+  },
 ]
 
 function mapAssetRow(r) {
