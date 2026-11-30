@@ -153,6 +153,44 @@
   transition: transform 0.1s ease, border-color 0.2s ease;
 }
 
+.folders-root .folder-tile.status-termine { border-left: 4px solid #4caf50; }
+.folders-root .folder-tile.status-en-cours { border-left: 4px solid #ff9800; }
+.folders-root .folder-tile.status-non-traite { border-left: 4px solid #e53935; }
+
+.folders-root .status-dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.3);
+}
+
+.folders-root .status-row {
+  display: flex;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.folders-root .status-chip {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+
+.folders-root .status-chip:hover { transform: scale(1.15); }
+
+.folders-root .status-chip.on {
+  border-color: #fff;
+  box-shadow: 0 0 0 1px var(--f-accent);
+}
+
 .folders-root .tile:active { cursor: grabbing; }
 
 .folders-root .tile:hover {

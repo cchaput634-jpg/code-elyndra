@@ -1,18 +1,21 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Rnd } from 'react-rnd'
 import {
+  FOLDER_STATUSES,
   addDocument,
   createFolder,
   deleteDocument,
   deleteFolderRecursive,
   formatSize,
   listDocuments,
+  listFolderStatuses,
   listFolders,
   moveDocument,
   moveFolder,
   pathTo,
   renameDocument,
   renameFolder,
+  setFolderStatus,
 } from './lib/storage.js'
 import './folders.css'
 
@@ -100,6 +103,7 @@ function iconFor(mime) {
 export default function FoldersView() {
   const [folders, setFolders] = useState([])
   const [docs, setDocs] = useState([])
+  const [statuses, setStatuses] = useState({})
   const [loading, setLoading] = useState(true)
   const [currentId, setCurrentId] = useState(null)
   const [preview, setPreview] = useState(null)
@@ -107,11 +111,28 @@ export default function FoldersView() {
   const [busy, setBusy] = useState(false)
 
   const refresh = async () => {
-    const [f, d] = await Promise.all([listFolders(), listDocuments()])
+    const [f, d, s] = await Promise.all([
+      listFolders(),
+      listDocuments(),
+      listFolderStatuses(),
+    ])
     setFolders(f)
     setDocs(d)
+    setStatuses(s)
     setLoading(false)
   }
+
+  const handleSetStatus = async (folderId, status) => {
+    setStatuses((cur) => {
+      const next = { ...cur }
+      if (!status || status === 'autre') delete next[folderId]
+      else next[folderId] = status
+      return next
+    })
+    await setFolderStatus(folderId, status)
+  }
+
+  const statusOf = (folderId) => statuses[folderId] || 'autre'
 
   useEffect(() => {
     refresh()
@@ -354,33 +375,59 @@ export default function FoldersView() {
           </div>
         ) : null}
 
-        {childFolders.map((f) => (
-          <div
-            key={f.id}
-            className="tile folder-tile"
-            draggable
-            onDragStart={(e) => handleDragStartFolder(e, f.id)}
-            onDragOver={dragOver}
-            onDrop={(e) => handleDropOnFolder(e, f.id)}
-            onDoubleClick={() => setCurrentId(f.id)}
-          >
-            <div className="tile-icon">📁</div>
-            <div className="tile-name" title={f.name}>
-              {f.name}
+        {childFolders.map((f) => {
+          const stat = statusOf(f.id)
+          const statDef = FOLDER_STATUSES.find((s) => s.id === stat) || FOLDER_STATUSES[0]
+          return (
+            <div
+              key={f.id}
+              className={`tile folder-tile status-${stat}`}
+              draggable
+              onDragStart={(e) => handleDragStartFolder(e, f.id)}
+              onDragOver={dragOver}
+              onDrop={(e) => handleDropOnFolder(e, f.id)}
+              onDoubleClick={() => setCurrentId(f.id)}
+              style={{ '--status-color': statDef.color }}
+            >
+              <span
+                className="status-dot"
+                title={`Statut : ${statDef.label}`}
+                style={{ background: statDef.color }}
+              />
+              <div className="tile-icon">📁</div>
+              <div className="tile-name" title={f.name}>
+                {f.name}
+              </div>
+              <div className="status-row">
+                {FOLDER_STATUSES.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={`status-chip ${stat === s.id ? 'on' : ''}`}
+                    title={s.label}
+                    aria-label={s.label}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleSetStatus(f.id, s.id)
+                    }}
+                    style={{ background: s.color }}
+                  />
+                ))}
+              </div>
+              <div className="tile-actions">
+                <button type="button" className="tiny" onClick={() => setCurrentId(f.id)}>
+                  Ouvrir
+                </button>
+                <button type="button" className="tiny" onClick={() => handleRenameFolder(f.id)}>
+                  Renommer
+                </button>
+                <button type="button" className="tiny danger" onClick={() => handleDeleteFolder(f.id)}>
+                  Supprimer
+                </button>
+              </div>
             </div>
-            <div className="tile-actions">
-              <button type="button" className="tiny" onClick={() => setCurrentId(f.id)}>
-                Ouvrir
-              </button>
-              <button type="button" className="tiny" onClick={() => handleRenameFolder(f.id)}>
-                Renommer
-              </button>
-              <button type="button" className="tiny danger" onClick={() => handleDeleteFolder(f.id)}>
-                Supprimer
-              </button>
-            </div>
-          </div>
-        ))}
+          )
+        })}
 
         {childDocs.map((d) => (
           <div

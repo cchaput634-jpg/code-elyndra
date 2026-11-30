@@ -4,6 +4,53 @@ export function uid() {
   return Math.random().toString(36).slice(2, 10)
 }
 
+// ---- Folder statuses (stored as a single JSON row in the presets table
+// so no Supabase schema change is needed). ----
+
+export const FOLDER_STATUSES = [
+  { id: 'autre', label: 'Autre', color: '#e8e8e8' },
+  { id: 'termine', label: 'Terminé', color: '#4caf50' },
+  { id: 'en-cours', label: 'En cours', color: '#ff9800' },
+  { id: 'non-traite', label: 'Non traité', color: '#e53935' },
+]
+
+const STATUS_ROW_ID = '__folder_statuses__'
+
+async function readStatusMap() {
+  const { data, error } = await supabase
+    .from('presets')
+    .select('doc')
+    .eq('id', STATUS_ROW_ID)
+    .maybeSingle()
+  if (error) {
+    console.error('readStatusMap', error)
+    return {}
+  }
+  return data?.doc?.map || {}
+}
+
+async function writeStatusMap(map) {
+  const row = {
+    id: STATUS_ROW_ID,
+    name: 'Folder statuses',
+    doc: { map },
+    updated_at: new Date().toISOString(),
+  }
+  const { error } = await supabase.from('presets').upsert(row, { onConflict: 'id' })
+  if (error) console.error('writeStatusMap', error)
+}
+
+export async function listFolderStatuses() {
+  return readStatusMap()
+}
+
+export async function setFolderStatus(id, status) {
+  const map = await readStatusMap()
+  if (!status || status === 'autre') delete map[id]
+  else map[id] = status
+  await writeStatusMap(map)
+}
+
 function mapFolderRow(r) {
   return {
     id: r.id,
