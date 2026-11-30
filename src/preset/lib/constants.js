@@ -18,6 +18,7 @@ export const FONTS = [
   { id: 'pirata', label: 'Pirata One', stack: '"Pirata One", cursive' },
   { id: 'unifraktur', label: 'UnifrakturMaguntia', stack: '"UnifrakturMaguntia", cursive' },
   { id: 'belle-aurore', label: 'La Belle Aurore', stack: '"La Belle Aurore", cursive' },
+  { id: 'allura', label: 'Allura (signature)', stack: '"Amsterdam Two", "Allura", cursive' },
 ]
 
 export function fontStackOf(id) {
