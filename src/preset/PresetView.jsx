@@ -39,6 +39,7 @@ export default function PresetView() {
   const [instanceName, setInstanceName] = useState('')
   const [currentInstanceId, setCurrentInstanceId] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const canvasRef = useRef(null)
 
   const refreshLists = async () => {
@@ -130,6 +131,10 @@ export default function PresetView() {
     const node = canvasRef.current
     const prevTransform = node.style.transform
     node.style.transform = 'scale(1)'
+    setExporting(true)
+    // Let React paint the export-mode (div) version before html2canvas reads
+    // the DOM, so textareas are not what gets snapshotted.
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
     try {
       const canvas = await html2canvas(node, {
         backgroundColor: null,
@@ -148,6 +153,7 @@ export default function PresetView() {
       const fname = (instanceName || doc.name || 'document').replace(/\s+/g, '-')
       pdf.save(`${fname}.pdf`)
     } finally {
+      setExporting(false)
       node.style.transform = prevTransform
     }
   }
@@ -213,7 +219,7 @@ export default function PresetView() {
           <div className="stage-area">
             <Canvas
               doc={doc}
-              mode={view === 'design' ? 'design' : 'fill'}
+              mode={exporting ? 'export' : view === 'design' ? 'design' : 'fill'}
               values={values}
               selectedId={selectedId}
               onSelect={setSelectedId}

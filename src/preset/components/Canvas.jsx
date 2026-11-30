@@ -170,6 +170,16 @@ function ElementView({ el, mode, selected, value, onSelect, onChange, onFill, sc
   }
 
   const content = (() => {
+    if (mode === 'export' && isZone) {
+      // During PDF export, render zones as plain divs so html2canvas gets
+      // the same text layout as the rest of the document instead of the
+      // textarea's own padding/line-height quirks.
+      return (
+        <div className="zone-export" style={bodyStyle}>
+          {valueText(value) || ''}
+        </div>
+      )
+    }
     if (mode === 'fill' && isZone) {
       const text = valueText(value)
       const font = valueFont(value)
@@ -205,6 +215,16 @@ function ElementView({ el, mode, selected, value, onSelect, onChange, onFill, sc
     }
     if (isImageZone) {
       const filled = typeof value === 'string' && value.length > 0
+      if (mode === 'export') {
+        return filled ? (
+          <img
+            src={value}
+            alt=""
+            draggable={false}
+            style={{ width: '100%', height: '100%', objectFit: el.fit || 'contain' }}
+          />
+        ) : null
+      }
       if (mode === 'fill') {
         return (
           <div className="image-zone-fill">
@@ -303,7 +323,7 @@ function ElementView({ el, mode, selected, value, onSelect, onChange, onFill, sc
     )
   })()
 
-  const disabled = mode === 'fill'
+  const disabled = mode === 'fill' || mode === 'export'
   const dragLocked = disabled || editing
 
   return (
