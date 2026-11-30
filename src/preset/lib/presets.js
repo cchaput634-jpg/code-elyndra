@@ -4,6 +4,21 @@ export function uid() {
   return Math.random().toString(36).slice(2, 10)
 }
 
+// Fill values can be either a plain string or an object { text, font }
+// (used when the filler picks a different font than the designer set).
+export function valueText(v) {
+  if (v == null) return ''
+  if (typeof v === 'string') return v
+  return v.text || ''
+}
+export function valueFont(v) {
+  if (v && typeof v === 'object') return v.font || null
+  return null
+}
+
+// The handwritten fonts that get a font toggle in fill mode.
+export const SIGNATURE_FONTS = ['belle-aurore', 'allura']
+
 function mapPresetRow(r) {
   return {
     ...(r.doc || {}),

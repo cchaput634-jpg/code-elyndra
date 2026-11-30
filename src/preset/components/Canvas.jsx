@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Rnd } from 'react-rnd'
 import { PAGE_W, PAGE_H, fontStackOf } from '../lib/constants.js'
+import { valueText, valueFont } from '../lib/presets.js'
 
 export default function Canvas({
   doc,
@@ -153,8 +154,13 @@ function ElementView({ el, mode, selected, value, onSelect, onChange, onFill, sc
     if (!selected) setEditing(false)
   }, [selected])
 
+  // In fill mode, the filler may override the designer's font (used for
+  // the handwritten signature zones).
+  const effectiveFont =
+    mode === 'fill' && isZone ? valueFont(value) || el.font : el.font
+
   const bodyStyle = {
-    fontFamily: fontStackOf(el.font),
+    fontFamily: fontStackOf(effectiveFont),
     fontSize: el.fontSize,
     color: el.color,
     textAlign: el.align || 'left',
@@ -165,13 +171,18 @@ function ElementView({ el, mode, selected, value, onSelect, onChange, onFill, sc
 
   const content = (() => {
     if (mode === 'fill' && isZone) {
+      const text = valueText(value)
+      const font = valueFont(value)
       return (
         <textarea
           className="zone-input"
           style={bodyStyle}
-          value={value}
+          value={text}
           placeholder={el.label || 'Remplir…'}
-          onChange={(e) => onFill(e.target.value)}
+          onChange={(e) => {
+            const newText = e.target.value
+            onFill(font ? { text: newText, font } : newText)
+          }}
         />
       )
     }

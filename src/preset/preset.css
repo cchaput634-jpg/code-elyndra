@@ -584,3 +584,28 @@
 @media (max-width: 760px) {
   .preset-root .editor { grid-template-columns: 1fr; }
 }
+
+/* Signature-font switch inside the fill sidebar */
+.preset-root .font-switch {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.preset-root .font-chip {
+  flex: 1;
+  background: var(--p-input-bg);
+  color: var(--p-text);
+  border: 1px solid var(--p-panel-br);
+  padding: 4px 8px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1.1;
+  min-height: 34px;
+}
+.preset-root .font-chip:hover { border-color: var(--p-accent); }
+.preset-root .font-chip.on {
+  border-color: var(--p-accent);
+  background: rgba(198, 151, 72, 0.15);
+  color: var(--p-accent-soft);
+}

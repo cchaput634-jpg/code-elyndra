@@ -1,3 +1,6 @@
+import { FONTS } from '../lib/constants.js'
+import { SIGNATURE_FONTS, valueText, valueFont } from '../lib/presets.js'
+
 export default function FillSidebar({
   doc,
   values,
@@ -21,49 +24,89 @@ export default function FillSidebar({
         {zones.length === 0 ? (
           <p className="subtle">Ce preset ne contient aucune zone à remplir.</p>
         ) : (
-          zones.map((z) =>
-            z.kind === 'image-zone' ? (
+          zones.map((z) => {
+            if (z.kind === 'image-zone') {
+              return (
+                <div key={z.id} className="field">
+                  <span>{z.label || 'Image'}</span>
+                  <label className="file-btn">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      onChange={(e) => {
+                        const f = e.target.files?.[0]
+                        if (!f) return
+                        const reader = new FileReader()
+                        reader.onload = () => onFill(z.id, String(reader.result))
+                        reader.readAsDataURL(f)
+                        e.target.value = ''
+                      }}
+                    />
+                    <span>
+                      {values[z.id] ? "Changer l'image" : "Importer une image"}
+                    </span>
+                  </label>
+                  {values[z.id] ? (
+                    <button
+                      type="button"
+                      className="link danger"
+                      onClick={() => onFill(z.id, '')}
+                    >
+                      Retirer
+                    </button>
+                  ) : null}
+                </div>
+              )
+            }
+
+            const current = values[z.id]
+            const text = valueText(current)
+            const currentFont = valueFont(current) || z.font
+            const isSignature = SIGNATURE_FONTS.includes(z.font)
+
+            const setText = (newText) => {
+              const font = valueFont(current)
+              onFill(z.id, font ? { text: newText, font } : newText)
+            }
+
+            const setFont = (newFont) => {
+              // If the picked font matches the designer's, drop the override
+              // and go back to a plain string.
+              if (newFont === z.font) onFill(z.id, text)
+              else onFill(z.id, { text, font: newFont })
+            }
+
+            return (
               <div key={z.id} className="field">
-                <span>{z.label || 'Image'}</span>
-                <label className="file-btn">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    hidden
-                    onChange={(e) => {
-                      const f = e.target.files?.[0]
-                      if (!f) return
-                      const reader = new FileReader()
-                      reader.onload = () => onFill(z.id, String(reader.result))
-                      reader.readAsDataURL(f)
-                      e.target.value = ''
-                    }}
-                  />
-                  <span>
-                    {values[z.id] ? "Changer l'image" : "Importer une image"}
-                  </span>
-                </label>
-                {values[z.id] ? (
-                  <button
-                    type="button"
-                    className="link danger"
-                    onClick={() => onFill(z.id, '')}
-                  >
-                    Retirer
-                  </button>
-                ) : null}
-              </div>
-            ) : (
-              <label key={z.id} className="field">
                 <span>{z.label || 'Zone'}</span>
                 <textarea
                   rows={2}
-                  value={values[z.id] || ''}
-                  onChange={(e) => onFill(z.id, e.target.value)}
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
                 />
-              </label>
-            ),
-          )
+                {isSignature ? (
+                  <div className="font-switch">
+                    {SIGNATURE_FONTS.map((f) => {
+                      const entry = FONTS.find((x) => x.id === f)
+                      if (!entry) return null
+                      return (
+                        <button
+                          key={f}
+                          type="button"
+                          className={`font-chip ${currentFont === f ? 'on' : ''}`}
+                          onClick={() => setFont(f)}
+                          style={{ fontFamily: entry.stack }}
+                        >
+                          {entry.label}
+                        </button>
+                      )
+                    })}
+                  </div>
+                ) : null}
+              </div>
+            )
+          })
         )}
       </section>
 
