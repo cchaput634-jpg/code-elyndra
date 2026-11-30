@@ -50,6 +50,19 @@ create table if not exists public.assets (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.notes (
+  id text primary key,
+  content text default '',
+  color text default 'yellow',
+  x integer default 100,
+  y integer default 100,
+  w integer default 220,
+  h integer default 200,
+  rotation real default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 -- ========================
 -- RLS (shared space: anon can read and write)
 -- ========================
@@ -59,6 +72,7 @@ alter table public.documents enable row level security;
 alter table public.presets enable row level security;
 alter table public.instances enable row level security;
 alter table public.assets enable row level security;
+alter table public.notes enable row level security;
 
 drop policy if exists "folders_all" on public.folders;
 create policy "folders_all" on public.folders for all using (true) with check (true);
@@ -75,6 +89,9 @@ create policy "instances_all" on public.instances for all using (true) with chec
 drop policy if exists "assets_all" on public.assets;
 create policy "assets_all" on public.assets for all using (true) with check (true);
 
+drop policy if exists "notes_all" on public.notes;
+create policy "notes_all" on public.notes for all using (true) with check (true);
+
 -- Grants to the anon role (required on top of RLS policies)
 grant usage on schema public to anon;
 grant select, insert, update, delete on public.folders to anon;
@@ -82,6 +99,7 @@ grant select, insert, update, delete on public.documents to anon;
 grant select, insert, update, delete on public.presets to anon;
 grant select, insert, update, delete on public.instances to anon;
 grant select, insert, update, delete on public.assets to anon;
+grant select, insert, update, delete on public.notes to anon;
 
 -- ========================
 -- Storage bucket

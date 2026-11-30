@@ -3,6 +3,7 @@ import BookView from './components/BookView.jsx'
 import SearchView from './components/SearchView.jsx'
 import PresetView from './preset/PresetView.jsx'
 import FoldersView from './folders/FoldersView.jsx'
+import NotesView from './notes/NotesView.jsx'
 
 export default function App() {
   const [tab, setTab] = useState('book')
@@ -39,6 +40,12 @@ export default function App() {
           >
             Dossiers
           </button>
+          <button
+            className={tab === 'notes' ? 'tab active' : 'tab'}
+            onClick={() => setTab('notes')}
+          >
+            Post-it
+          </button>
         </nav>
       </header>
 
@@ -49,8 +56,10 @@ export default function App() {
           <SearchView />
         ) : tab === 'preset' ? (
           <PresetView />
-        ) : (
+        ) : tab === 'folders' ? (
           <FoldersView />
+        ) : (
+          <NotesView />
         )}
       </main>
     </div>

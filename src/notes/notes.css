@@ -1,0 +1,206 @@
+/* Tableau de liège + post-its, scoped under .notes-root */
+
+.notes-root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-height: calc(100vh - 180px);
+  color: #ede6d4;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+.notes-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  background: var(--stage-bg-2);
+  border: 1px solid rgba(201, 165, 95, 0.35);
+  border-radius: 4px;
+}
+
+.notes-add {
+  background: linear-gradient(180deg, #e7c577, #c69748);
+  color: #1a1a24;
+  border: 1px solid #c69748;
+  padding: 8px 16px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.notes-add:hover { filter: brightness(1.05); }
+
+.notes-color-picker {
+  display: flex;
+  gap: 6px;
+}
+
+.notes-color {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.1s ease, border-color 0.2s ease;
+}
+
+.notes-color:hover { transform: scale(1.12); }
+
+.notes-color.on {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px #c69748;
+}
+
+.notes-color-yellow { background: #fff38a; }
+.notes-color-pink { background: #ffb3c6; }
+.notes-color-blue { background: #a9d6ff; }
+.notes-color-green { background: #bce8a4; }
+.notes-color-orange { background: #ffcc80; }
+.notes-color-violet { background: #d4a3ff; }
+
+.notes-count {
+  margin-left: auto;
+  color: rgba(237, 225, 192, 0.75);
+  font-style: italic;
+  font-size: 13px;
+}
+
+/* --- Cork board --- */
+
+.notes-board {
+  position: relative;
+  flex: 1;
+  min-height: 70vh;
+  overflow: auto;
+  border: 1px solid rgba(201, 165, 95, 0.35);
+  border-radius: 4px;
+  background-color: #b78a52;
+  background-image:
+    radial-gradient(circle at 25% 15%, rgba(78, 42, 12, 0.35) 0 2px, transparent 3px),
+    radial-gradient(circle at 70% 40%, rgba(60, 30, 8, 0.4) 0 3px, transparent 4px),
+    radial-gradient(circle at 40% 70%, rgba(80, 45, 15, 0.3) 0 2px, transparent 3px),
+    radial-gradient(circle at 90% 85%, rgba(50, 25, 5, 0.35) 0 2px, transparent 3px),
+    radial-gradient(circle at 15% 60%, rgba(70, 38, 10, 0.3) 0 2px, transparent 3px),
+    radial-gradient(circle at 55% 25%, rgba(60, 30, 8, 0.35) 0 2px, transparent 3px),
+    radial-gradient(circle at 80% 15%, rgba(78, 42, 12, 0.3) 0 2px, transparent 3px),
+    radial-gradient(circle at 30% 90%, rgba(90, 50, 18, 0.3) 0 2.5px, transparent 3.5px),
+    repeating-radial-gradient(circle at 50% 50%, rgba(255, 215, 165, 0.03) 0 4px, transparent 4px 10px),
+    linear-gradient(135deg, #b78a52 0%, #a67848 50%, #956c3f 100%);
+  background-size: 160px 160px, 140px 140px, 180px 180px, 170px 170px, 150px 150px, 130px 130px, 160px 160px, 150px 150px, 100% 100%, 100% 100%;
+  box-shadow: inset 0 0 60px rgba(60, 25, 5, 0.5);
+}
+
+/* --- Post-it --- */
+
+.notes-rnd { z-index: 2; }
+
+.notes-paper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 24px 14px 14px 14px;
+  box-sizing: border-box;
+  box-shadow:
+    0 2px 2px rgba(0, 0, 0, 0.25),
+    0 10px 20px rgba(0, 0, 0, 0.3),
+    inset 0 0 20px rgba(0, 0, 0, 0.03);
+  transition: box-shadow 0.15s ease;
+}
+
+.notes-paper:hover {
+  box-shadow:
+    0 4px 4px rgba(0, 0, 0, 0.3),
+    0 14px 26px rgba(0, 0, 0, 0.35),
+    inset 0 0 20px rgba(0, 0, 0, 0.04);
+}
+
+.notes-yellow .notes-paper { background: linear-gradient(170deg, #fff58b, #ffe766); color: #4a3800; }
+.notes-pink   .notes-paper { background: linear-gradient(170deg, #ffc4d4, #ff9eb4); color: #5a1930; }
+.notes-blue   .notes-paper { background: linear-gradient(170deg, #b8dcff, #8fc4ff); color: #0f2b55; }
+.notes-green  .notes-paper { background: linear-gradient(170deg, #c7edb3, #a5db86); color: #1e3f14; }
+.notes-orange .notes-paper { background: linear-gradient(170deg, #ffd59a, #ffb766); color: #52290a; }
+.notes-violet .notes-paper { background: linear-gradient(170deg, #deb7ff, #c190ff); color: #3a1a60; }
+
+/* Petite punaise rouge au-dessus */
+.notes-pin {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ff6b6b, #c82333 70%, #8a1a24);
+  box-shadow:
+    0 2px 3px rgba(0, 0, 0, 0.4),
+    inset -2px -2px 2px rgba(0, 0, 0, 0.3),
+    inset 2px 2px 3px rgba(255, 255, 255, 0.4);
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* Bande invisible en haut qui sert à draguer la note */
+.notes-handle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 22px;
+  cursor: grab;
+  z-index: 2;
+}
+
+.notes-handle:active { cursor: grabbing; }
+
+.notes-delete {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  border: none;
+  background: rgba(0, 0, 0, 0.1);
+  color: inherit;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+  padding: 0;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease;
+  z-index: 3;
+}
+
+.notes-paper:hover .notes-delete { opacity: 0.7; }
+
+.notes-delete:hover {
+  opacity: 1;
+  background: rgba(192, 80, 80, 0.5);
+  color: #fff;
+}
+
+.notes-text {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  resize: none;
+  outline: none;
+  color: inherit;
+  font-family: 'Cormorant Garamond', 'EB Garamond', Georgia, serif;
+  font-size: 17px;
+  line-height: 1.35;
+  padding: 0;
+}
+
+.notes-text::placeholder {
+  color: inherit;
+  opacity: 0.5;
+  font-style: italic;
+}

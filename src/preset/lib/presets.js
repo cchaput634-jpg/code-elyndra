@@ -31,7 +31,8 @@ export async function listPresets() {
     console.error('listPresets', error)
     return []
   }
-  return data.map(mapPresetRow)
+  // Exclude internal rows (e.g. the notes board manifest).
+  return data.filter((r) => !r.id.startsWith('__')).map(mapPresetRow)
 }
 
 export async function getPreset(id) {
