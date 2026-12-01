@@ -297,10 +297,16 @@
   border: 1px solid rgba(201, 165, 95, 0.35);
   border-radius: 4px;
   padding: 20px;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 18px;
+  position: sticky;
+  top: 16px;
+  /* Never grow taller than the parchment canvas itself (PAGE_H × default
+     scale), and never taller than the viewport. */
+  max-height: min(calc(100vh - 32px), calc(1123px * 0.65));
+  overflow-y: auto;
+  align-self: start;
 }
 
 .preset-root .side-block { display: flex; flex-direction: column; gap: 10px; }
