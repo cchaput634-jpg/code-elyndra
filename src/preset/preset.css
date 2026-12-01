@@ -351,6 +351,11 @@
   outline: none;
 }
 
+.preset-root .field select option {
+  background: var(--p-input-bg);
+  color: var(--p-text);
+}
+
 .preset-root .field input[type=color] {
   width: 44px;
   height: 36px;

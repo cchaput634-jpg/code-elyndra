@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { FONTS } from '../lib/constants.js'
 import { SIGNATURE_FONTS, valueText, valueFont } from '../lib/presets.js'
+import { pathTo } from '../../folders/lib/storage.js'
 
 export default function FillSidebar({
   doc,
@@ -7,9 +9,12 @@ export default function FillSidebar({
   onFill,
   onSaveInstance,
   onDownloadPdf,
+  onSaveToFolder,
+  folders = [],
   instanceName,
   setInstanceName,
 }) {
+  const [folderId, setFolderId] = useState('')
   const zones = doc.elements.filter((e) => e.kind === 'zone' || e.kind === 'image-zone')
 
   return (
@@ -129,6 +134,34 @@ export default function FillSidebar({
             Télécharger en PDF
           </button>
         </div>
+      </section>
+
+      <section className="side-block">
+        <h3>Envoyer dans un dossier</h3>
+        <label className="field">
+          <span>Dossier de destination</span>
+          <select value={folderId} onChange={(e) => setFolderId(e.target.value)}>
+            <option value="">— Choisir un dossier —</option>
+            {folders.map((f) => {
+              const path = pathTo(f.id, folders)
+                .map((p) => p.name)
+                .join(' › ')
+              return (
+                <option key={f.id} value={f.id}>
+                  {path}
+                </option>
+              )
+            })}
+          </select>
+        </label>
+        <button
+          type="button"
+          className="btn"
+          disabled={!folderId}
+          onClick={() => onSaveToFolder?.(folderId)}
+        >
+          Enregistrer dans le dossier
+        </button>
       </section>
     </aside>
   )

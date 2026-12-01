@@ -18,6 +18,7 @@ import {
   savePreset,
   uid,
 } from './lib/presets.js'
+import { addDocument, listFolders } from '../folders/lib/storage.js'
 
 function emptyDoc() {
   return {
@@ -40,6 +41,7 @@ export default function PresetView() {
   const [currentInstanceId, setCurrentInstanceId] = useState(null)
   const [busy, setBusy] = useState(false)
   const [exporting, setExporting] = useState(false)
+  const [folders, setFolders] = useState([])
   const canvasRef = useRef(null)
 
   const refreshLists = async () => {
@@ -50,6 +52,12 @@ export default function PresetView() {
 
   useEffect(() => {
     if (view === 'library') refreshLists()
+  }, [view])
+
+  useEffect(() => {
+    if (view === 'fill') {
+      listFolders().then(setFolders)
+    }
   }, [view])
 
   const openNewPreset = () => {
@@ -126,8 +134,8 @@ export default function PresetView() {
     alert(`Instance "${name}" enregistrée.`)
   }
 
-  const handleDownloadPdf = async () => {
-    if (!canvasRef.current) return
+  // Builds the PDF from the canvas and returns a jsPDF instance.
+  const buildPdf = async () => {
     const node = canvasRef.current
     const prevTransform = node.style.transform
     node.style.transform = 'scale(1)'
@@ -150,11 +158,40 @@ export default function PresetView() {
       const pageWpt = pdf.internal.pageSize.getWidth()
       const pageHpt = pdf.internal.pageSize.getHeight()
       pdf.addImage(img, 'PNG', 0, 0, pageWpt, pageHpt)
-      const fname = (instanceName || doc.name || 'document').replace(/\s+/g, '-')
-      pdf.save(`${fname}.pdf`)
+      return pdf
     } finally {
       setExporting(false)
       node.style.transform = prevTransform
+    }
+  }
+
+  const handleDownloadPdf = async () => {
+    if (!canvasRef.current) return
+    const pdf = await buildPdf()
+    const fname = (instanceName || doc.name || 'document').replace(/\s+/g, '-')
+    pdf.save(`${fname}.pdf`)
+  }
+
+  const handleSaveToFolder = async (folderId) => {
+    if (!canvasRef.current || !folderId) return
+    setBusy(true)
+    try {
+      const pdf = await buildPdf()
+      const blob = pdf.output('blob')
+      const fname = (instanceName || doc.name || 'document').replace(/\s+/g, '-')
+      await addDocument({
+        folderId,
+        name: `${fname}.pdf`,
+        mime: 'application/pdf',
+        src: blob,
+        size: blob.size,
+      })
+      alert('Document enregistré dans le dossier.')
+    } catch (e) {
+      console.error(e)
+      alert("Échec de l'enregistrement dans le dossier.")
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -245,6 +282,8 @@ export default function PresetView() {
               onFill={(id, v) => setValues({ ...values, [id]: v })}
               onSaveInstance={handleSaveInstance}
               onDownloadPdf={handleDownloadPdf}
+              onSaveToFolder={handleSaveToFolder}
+              folders={folders}
               instanceName={instanceName}
               setInstanceName={setInstanceName}
             />
