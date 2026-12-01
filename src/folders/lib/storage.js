@@ -138,13 +138,14 @@ export async function deleteFolderRecursive(id) {
 }
 
 export async function addDocument({ folderId, name, mime, src, size }) {
-  // src is a data URL from FileReader. Convert to Blob and upload.
+  // `src` is a Blob (from a generated PDF) or a data URL string (from
+  // FileReader for a dropped file). Normalize to a Blob before upload.
   let blob
-  if (src.startsWith('data:')) {
+  if (src instanceof Blob) {
+    blob = src
+  } else if (typeof src === 'string' && src.startsWith('data:')) {
     const res = await fetch(src)
     blob = await res.blob()
-  } else if (src instanceof Blob) {
-    blob = src
   } else {
     blob = new Blob([src])
   }
