@@ -633,3 +633,19 @@
   background: rgba(198, 151, 72, 0.15);
   color: var(--p-accent-soft);
 }
+
+.preset-root .font-chip.font-more {
+  flex: 0 0 34px;
+  font-size: 18px;
+  font-weight: 700;
+  font-family: system-ui, sans-serif;
+  color: var(--p-accent-soft);
+}
+
+.preset-root .font-extras {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-top: 4px;
+}
+.preset-root .font-extras .font-chip { font-size: 16px; min-height: 32px; }

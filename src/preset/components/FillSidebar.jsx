@@ -1,7 +1,65 @@
 import { useState } from 'react'
 import { FONTS } from '../lib/constants.js'
-import { SIGNATURE_FONTS, valueText, valueFont } from '../lib/presets.js'
+import {
+  SIGNATURE_FONTS,
+  EXTRA_SIGNATURE_FONTS,
+  ALL_SIGNATURE_FONTS,
+  valueText,
+  valueFont,
+} from '../lib/presets.js'
 import { pathTo } from '../../folders/lib/storage.js'
+
+function SignatureFontPicker({ currentFont, onPick }) {
+  const [expanded, setExpanded] = useState(false)
+  return (
+    <>
+      <div className="font-switch">
+        {SIGNATURE_FONTS.map((f) => {
+          const entry = FONTS.find((x) => x.id === f)
+          if (!entry) return null
+          return (
+            <button
+              key={f}
+              type="button"
+              className={`font-chip ${currentFont === f ? 'on' : ''}`}
+              onClick={() => onPick(f)}
+              style={{ fontFamily: entry.stack }}
+            >
+              {entry.label}
+            </button>
+          )
+        })}
+        <button
+          type="button"
+          className={`font-chip font-more ${expanded ? 'on' : ''}`}
+          onClick={() => setExpanded((v) => !v)}
+          title="Autres polices manuscrites"
+        >
+          {expanded ? '×' : '+'}
+        </button>
+      </div>
+      {expanded ? (
+        <div className="font-switch font-extras">
+          {EXTRA_SIGNATURE_FONTS.map((f) => {
+            const entry = FONTS.find((x) => x.id === f)
+            if (!entry) return null
+            return (
+              <button
+                key={f}
+                type="button"
+                className={`font-chip ${currentFont === f ? 'on' : ''}`}
+                onClick={() => onPick(f)}
+                style={{ fontFamily: entry.stack }}
+              >
+                {entry.label}
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
+    </>
+  )
+}
 
 export default function FillSidebar({
   doc,
@@ -68,7 +126,7 @@ export default function FillSidebar({
             const current = values[z.id]
             const text = valueText(current)
             const currentFont = valueFont(current) || z.font
-            const isSignature = SIGNATURE_FONTS.includes(z.font)
+            const isSignature = ALL_SIGNATURE_FONTS.includes(z.font)
 
             const setText = (newText) => {
               const font = valueFont(current)
@@ -91,23 +149,7 @@ export default function FillSidebar({
                   onChange={(e) => setText(e.target.value)}
                 />
                 {isSignature ? (
-                  <div className="font-switch">
-                    {SIGNATURE_FONTS.map((f) => {
-                      const entry = FONTS.find((x) => x.id === f)
-                      if (!entry) return null
-                      return (
-                        <button
-                          key={f}
-                          type="button"
-                          className={`font-chip ${currentFont === f ? 'on' : ''}`}
-                          onClick={() => setFont(f)}
-                          style={{ fontFamily: entry.stack }}
-                        >
-                          {entry.label}
-                        </button>
-                      )
-                    })}
-                  </div>
+                  <SignatureFontPicker currentFont={currentFont} onPick={setFont} />
                 ) : null}
               </div>
             )

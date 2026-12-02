@@ -16,8 +16,24 @@ export function valueFont(v) {
   return null
 }
 
-// The handwritten fonts that get a font toggle in fill mode.
+// Handwritten fonts offered under every signature zone in fill mode.
+// SIGNATURE_FONTS are the two used daily — always shown as quick chips.
+// EXTRA_SIGNATURE_FONTS are the wider catalogue — hidden behind a
+// "Autres polices" toggle for external signatures.
 export const SIGNATURE_FONTS = ['belle-aurore', 'allura']
+export const EXTRA_SIGNATURE_FONTS = [
+  'great-vibes',
+  'pinyon-script',
+  'herr-muellerhoff',
+  'mrs-delafield',
+  'dr-sugiyama',
+  'alex-brush',
+  'sacramento',
+  'dancing-script',
+  'caveat',
+  'homemade-apple',
+]
+export const ALL_SIGNATURE_FONTS = [...SIGNATURE_FONTS, ...EXTRA_SIGNATURE_FONTS]
 
 function mapPresetRow(r) {
   return {

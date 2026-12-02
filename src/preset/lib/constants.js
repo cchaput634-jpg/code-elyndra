@@ -19,6 +19,16 @@ export const FONTS = [
   { id: 'unifraktur', label: 'UnifrakturMaguntia', stack: '"UnifrakturMaguntia", cursive' },
   { id: 'belle-aurore', label: 'La Belle Aurore', stack: '"La Belle Aurore", cursive' },
   { id: 'allura', label: 'Allura (signature)', stack: '"Amsterdam Two", "Allura", cursive' },
+  { id: 'great-vibes', label: 'Great Vibes', stack: '"Great Vibes", cursive' },
+  { id: 'pinyon-script', label: 'Pinyon Script', stack: '"Pinyon Script", cursive' },
+  { id: 'herr-muellerhoff', label: 'Herr Von Muellerhoff', stack: '"Herr Von Muellerhoff", cursive' },
+  { id: 'mrs-delafield', label: 'Mrs Saint Delafield', stack: '"Mrs Saint Delafield", cursive' },
+  { id: 'dr-sugiyama', label: 'Dr Sugiyama', stack: '"Dr Sugiyama", cursive' },
+  { id: 'alex-brush', label: 'Alex Brush', stack: '"Alex Brush", cursive' },
+  { id: 'sacramento', label: 'Sacramento', stack: '"Sacramento", cursive' },
+  { id: 'dancing-script', label: 'Dancing Script', stack: '"Dancing Script", cursive' },
+  { id: 'caveat', label: 'Caveat', stack: '"Caveat", cursive' },
+  { id: 'homemade-apple', label: 'Homemade Apple', stack: '"Homemade Apple", cursive' },
 ]
 
 export function fontStackOf(id) {
