@@ -121,6 +121,25 @@ export default function DesignSidebar({
             onChange={(e) => setDoc({ ...doc, name: e.target.value })}
           />
         </label>
+        <div className="row">
+          <span style={{ fontSize: 12, color: 'var(--p-text-mute)', alignSelf: 'center' }}>
+            Orientation :
+          </span>
+          <button
+            type="button"
+            className={`chip ${(doc.orientation || 'portrait') === 'portrait' ? 'on' : ''}`}
+            onClick={() => setDoc({ ...doc, orientation: 'portrait' })}
+          >
+            Portrait
+          </button>
+          <button
+            type="button"
+            className={`chip ${doc.orientation === 'landscape' ? 'on' : ''}`}
+            onClick={() => setDoc({ ...doc, orientation: 'landscape' })}
+          >
+            Paysage
+          </button>
+        </div>
         <div className="bg-presets">
           {BG_PRESETS.map((bg) => (
             <button

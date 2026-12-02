@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Rnd } from 'react-rnd'
-import { PAGE_W, PAGE_H, fontStackOf } from '../lib/constants.js'
+import { pageSize, fontStackOf } from '../lib/constants.js'
 import { valueText, valueFont } from '../lib/presets.js'
 
 export default function Canvas({
@@ -16,10 +16,11 @@ export default function Canvas({
   scale = 0.65,
 }) {
   const bg = doc.background
+  const [pageW, pageH] = pageSize(doc.orientation)
 
   const stageStyle = {
-    width: PAGE_W * scale,
-    height: PAGE_H * scale,
+    width: pageW * scale,
+    height: pageH * scale,
   }
 
   const handleDragOver = (e) => {
@@ -46,8 +47,8 @@ export default function Canvas({
         kind: 'image',
         name: name || 'Image',
         src,
-        x: Math.max(0, Math.min(PAGE_W - w, dropX - w / 2)),
-        y: Math.max(0, Math.min(PAGE_H - h, dropY - h / 2)),
+        x: Math.max(0, Math.min(pageW - w, dropX - w / 2)),
+        y: Math.max(0, Math.min(pageH - h, dropY - h / 2)),
         w,
         h,
         opacity: 1,
@@ -97,8 +98,8 @@ export default function Canvas({
         ref={canvasRef}
         className="canvas-page"
         style={{
-          width: PAGE_W,
-          height: PAGE_H,
+          width: pageW,
+          height: pageH,
           transform: `scale(${scale})`,
         }}
         onDragOver={handleDragOver}

@@ -3,6 +3,12 @@
 export const PAGE_W = 794
 export const PAGE_H = 1123
 
+// Returns [width, height] for the doc's page based on its orientation.
+export function pageSize(orientation) {
+  if (orientation === 'landscape') return [PAGE_H, PAGE_W]
+  return [PAGE_W, PAGE_H]
+}
+
 export const DEFAULT_BG = '/bg-parchemin.jpg'
 
 export const BG_PRESETS = [

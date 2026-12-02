@@ -302,9 +302,9 @@
   gap: 18px;
   position: sticky;
   top: 16px;
-  /* Never grow taller than the parchment canvas itself (PAGE_H × default
-     scale), and never taller than the viewport. */
-  max-height: min(calc(100vh - 32px), calc(1123px * 0.65));
+  /* Never grow taller than the parchment canvas itself (page height ×
+     default scale), and never taller than the viewport. */
+  max-height: min(calc(100vh - 32px), calc(var(--p-page-h, 1123px) * 0.65));
   overflow-y: auto;
   align-self: start;
 }

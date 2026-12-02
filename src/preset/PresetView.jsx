@@ -5,7 +5,7 @@ import Canvas from './components/Canvas.jsx'
 import DesignSidebar from './components/DesignSidebar.jsx'
 import FillSidebar from './components/FillSidebar.jsx'
 import Library from './components/Library.jsx'
-import { PAGE_W, PAGE_H, DEFAULT_BG } from './lib/constants.js'
+import { pageSize, DEFAULT_BG } from './lib/constants.js'
 import './preset.css'
 import {
   deleteInstance,
@@ -144,17 +144,22 @@ export default function PresetView() {
     // the DOM, so textareas are not what gets snapshotted.
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
     try {
+      const [pageW, pageH] = pageSize(doc.orientation)
       const canvas = await html2canvas(node, {
         backgroundColor: null,
         scale: 2,
         useCORS: true,
-        width: PAGE_W,
-        height: PAGE_H,
-        windowWidth: PAGE_W,
-        windowHeight: PAGE_H,
+        width: pageW,
+        height: pageH,
+        windowWidth: pageW,
+        windowHeight: pageH,
       })
       const img = canvas.toDataURL('image/png')
-      const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' })
+      const pdf = new jsPDF({
+        orientation: doc.orientation === 'landscape' ? 'landscape' : 'portrait',
+        unit: 'pt',
+        format: 'a4',
+      })
       const pageWpt = pdf.internal.pageSize.getWidth()
       const pageHpt = pdf.internal.pageSize.getHeight()
       pdf.addImage(img, 'PNG', 0, 0, pageWpt, pageHpt)
@@ -225,7 +230,10 @@ export default function PresetView() {
   }
 
   return (
-    <div className="preset-root">
+    <div
+      className="preset-root"
+      style={{ '--p-page-h': `${pageSize(doc.orientation)[1]}px` }}
+    >
       <div className="preset-subnav">
         <button
           className={`sub-tab ${view === 'library' ? 'active' : ''}`}
