@@ -15,78 +15,11 @@ const ASSETS_BASE =
   'https://cnvturhfhcjfxnblzdrw.supabase.co/storage/v1/object/public/elyndra/'
 const SEPARATOR_SVG = `${ASSETS_BASE}assets/user-oxkjsdt6.svg+xml`
 const BALANCE_PNG = '/asset-balance-justice.png'
+const ALLIANCES_PNG = '/asset-alliances.png'
 
 // Landscape canvas (A4 landscape at 96 dpi).
 const PAGE_W = 1123
 const PAGE_H = 794
-
-// Two gold wedding bands caught at an angle, with highlights, a shadow
-// between them and a small brilliant on the front ring. Drawn as an
-// inline SVG data URL so no extra asset upload is needed.
-const RINGS_SVG = encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
-    <defs>
-      <linearGradient id="bandA" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#fdefb5"/>
-        <stop offset="0.35" stop-color="#e9c35e"/>
-        <stop offset="0.7" stop-color="#a8791f"/>
-        <stop offset="1" stop-color="#4f350a"/>
-      </linearGradient>
-      <linearGradient id="bandB" x1="1" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#fdefb5"/>
-        <stop offset="0.35" stop-color="#e9c35e"/>
-        <stop offset="0.7" stop-color="#a8791f"/>
-        <stop offset="1" stop-color="#4f350a"/>
-      </linearGradient>
-      <radialGradient id="shine" cx="0.3" cy="0.25" r="0.7">
-        <stop offset="0" stop-color="#ffffff" stop-opacity="0.75"/>
-        <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
-      </radialGradient>
-      <radialGradient id="gem" cx="0.3" cy="0.3" r="0.8">
-        <stop offset="0" stop-color="#ffffff"/>
-        <stop offset="0.4" stop-color="#d4ebff"/>
-        <stop offset="1" stop-color="#5f90c0"/>
-      </radialGradient>
-    </defs>
-
-    <!-- Soft cast shadow under the rings -->
-    <ellipse cx="160" cy="178" rx="120" ry="7" fill="#000" opacity="0.18"/>
-
-    <!-- Back ring: left, tilted left -->
-    <g transform="translate(130 100) rotate(-14)">
-      <ellipse rx="78" ry="65" fill="none" stroke="#4f350a" stroke-width="16" opacity="0.4"/>
-      <ellipse rx="78" ry="65" fill="none" stroke="url(#bandA)" stroke-width="13"/>
-      <ellipse rx="78" ry="65" fill="none" stroke="#ffffff" stroke-width="1" opacity="0.5"
-               stroke-dasharray="2 90" stroke-dashoffset="-28"/>
-      <ellipse cx="-22" cy="-42" rx="34" ry="11" fill="url(#shine)" transform="rotate(-24)"/>
-    </g>
-
-    <!-- Front ring: right, tilted right, slightly smaller, with gem -->
-    <g transform="translate(205 108) rotate(14)">
-      <ellipse rx="70" ry="59" fill="none" stroke="#4f350a" stroke-width="16" opacity="0.45"/>
-      <ellipse rx="70" ry="59" fill="none" stroke="url(#bandB)" stroke-width="13"/>
-      <ellipse rx="70" ry="59" fill="none" stroke="#ffffff" stroke-width="1" opacity="0.5"
-               stroke-dasharray="2 90" stroke-dashoffset="-20"/>
-      <ellipse cx="-20" cy="-38" rx="30" ry="10" fill="url(#shine)" transform="rotate(-22)"/>
-
-      <!-- Brilliant-cut gem on top of the front ring -->
-      <g transform="translate(0 -66)">
-        <polygon points="-11,0 11,0 14,6 0,22 -14,6" fill="url(#gem)" stroke="#4f350a" stroke-width="0.6"/>
-        <polygon points="-11,0 11,0 7,6 -7,6" fill="#ffffff" opacity="0.85"/>
-        <polygon points="-14,6 0,22 -4,6" fill="#9ec6e4" opacity="0.6"/>
-        <polygon points="14,6 0,22 4,6" fill="#6ea2c6" opacity="0.6"/>
-        <polygon points="-4,6 4,6 0,22" fill="#4a7ea0" opacity="0.4"/>
-      </g>
-    </g>
-
-    <!-- Interlock illusion: redraw a short arc of the BACK ring OVER the front one -->
-    <g transform="translate(130 100) rotate(-14)">
-      <path d="M 74 -12 Q 82 15 70 42" fill="none" stroke="url(#bandA)" stroke-width="13"
-            stroke-linecap="round"/>
-    </g>
-  </svg>`,
-)
-const RINGS_URL = `data:image/svg+xml,${RINGS_SVG}`
 
 // A gold filigree corner ornament; mirrored by CSS-style transforms when
 // placed in the other three corners.
@@ -180,22 +113,55 @@ function sep({ y, w = 300 }) {
   })
 }
 
+// Thin double gold border as a data URL so it tiles over the sheet.
+function borderSvg() {
+  return encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PAGE_W} ${PAGE_H}" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#e0b55a"/>
+          <stop offset="0.5" stop-color="#a97b2b"/>
+          <stop offset="1" stop-color="#6b4a16"/>
+        </linearGradient>
+      </defs>
+      <rect x="24" y="24" width="${PAGE_W - 48}" height="${PAGE_H - 48}"
+            fill="none" stroke="url(#bg)" stroke-width="3"/>
+      <rect x="32" y="32" width="${PAGE_W - 64}" height="${PAGE_H - 64}"
+            fill="none" stroke="url(#bg)" stroke-width="1" opacity="0.6"/>
+    </svg>`,
+  )
+}
+const BORDER_URL = `data:image/svg+xml,${borderSvg()}`
+
 function buildDoc() {
   seq = 0
-  const CORNER = 150
+  const CORNER = 170
 
   const elements = [
+    // Decorative double gold border all around the sheet
+    image({ src: BORDER_URL, x: 0, y: 0, w: PAGE_W, h: PAGE_H, opacity: 0.85 }),
+
     // Four gold corner filigrees
     image({ src: CORNER_TL, x: 24, y: 24, w: CORNER, h: CORNER, opacity: 0.9 }),
     image({ src: CORNER_TR, x: PAGE_W - CORNER - 24, y: 24, w: CORNER, h: CORNER, opacity: 0.9 }),
     image({ src: CORNER_BL, x: 24, y: PAGE_H - CORNER - 24, w: CORNER, h: CORNER, opacity: 0.9 }),
     image({ src: CORNER_BR, x: PAGE_W - CORNER - 24, y: PAGE_H - CORNER - 24, w: CORNER, h: CORNER, opacity: 0.9 }),
 
-    // Small Elyndra cartouche at the very top (static)
+    // Mid-edge flourishes (small separators, decorative)
+    image({ src: SEPARATOR_SVG, x: PAGE_W / 2 - 110, y: 36, w: 220, h: 18, opacity: 0.75 }),
+    image({ src: SEPARATOR_SVG, x: PAGE_W / 2 - 110, y: PAGE_H - 54, w: 220, h: 18, opacity: 0.75 }),
+    // Mid left/right small flourishes (rotated separators)
+    image({ src: SEPARATOR_SVG, x: 40, y: PAGE_H / 2 - 8, w: 90, h: 16, opacity: 0.55 }),
+    image({ src: SEPARATOR_SVG, x: PAGE_W - 130, y: PAGE_H / 2 - 8, w: 90, h: 16, opacity: 0.55 }),
+
+    // Decorative balance at the top centre (small, above the title)
+    image({ src: BALANCE_PNG, x: PAGE_W / 2 - 22, y: 32, w: 44, h: 38, opacity: 0.55 }),
+
+    // Small Elyndra cartouche just under that balance (static)
     text({
       text: '— Elyndra —',
-      x: 0, y: 60, w: PAGE_W, h: 24,
-      font: 'cinzel', fontSize: 14, bold: true, align: 'center',
+      x: 0, y: 74, w: PAGE_W, h: 22,
+      font: 'cinzel', fontSize: 13, bold: true, align: 'center',
       color: GOLD,
     }),
 
@@ -231,10 +197,10 @@ function buildDoc() {
       color: INK,
     }),
 
-    // Wedding rings centered, larger so the detail reads
+    // Wedding rings (user-supplied PNG, gold with highlights)
     image({
-      src: RINGS_URL,
-      x: 436, y: 320, w: 250, h: 156,
+      src: ALLIANCES_PNG,
+      x: 436, y: 300, w: 250, h: 170,
       opacity: 1,
     }),
 
