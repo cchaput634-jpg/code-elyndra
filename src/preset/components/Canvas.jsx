@@ -1,7 +1,48 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Rnd } from 'react-rnd'
 import { pageSize, fontStackOf } from '../lib/constants.js'
 import { valueText, valueFont } from '../lib/presets.js'
+
+const MIN_FONT_SIZE = 6
+
+// Shrinks a text container's font-size (up to maxSize, down to minSize)
+// until its content fits inside its box without vertical or horizontal overflow.
+function fitFontSize(node, maxSize, minSize = MIN_FONT_SIZE) {
+  if (!node || !maxSize || node.clientHeight <= 0 || node.clientWidth <= 0) return
+
+  const prevOverflow = node.style.overflow
+  node.style.overflow = 'hidden'
+
+  const fits = () =>
+    node.scrollHeight <= node.clientHeight && node.scrollWidth <= node.clientWidth
+
+  node.style.fontSize = `${maxSize}px`
+  if (fits()) {
+    node.style.overflow = prevOverflow
+    return
+  }
+
+  let lo = Math.min(minSize, maxSize)
+  let hi = maxSize
+  let best = lo
+
+  node.style.fontSize = `${lo}px`
+  if (fits()) {
+    while (hi - lo > 0.5) {
+      const mid = (lo + hi) / 2
+      node.style.fontSize = `${mid}px`
+      if (fits()) {
+        best = mid
+        lo = mid
+      } else {
+        hi = mid
+      }
+    }
+    node.style.fontSize = `${Math.floor(best * 2) / 2}px`
+  }
+
+  node.style.overflow = prevOverflow
+}
 
 export default function Canvas({
   doc,
@@ -141,6 +182,7 @@ function ElementView({ el, mode, selected, value, onSelect, onChange, onFill, sc
   const isText = el.kind === 'text'
   const [editing, setEditing] = useState(false)
   const textRef = useRef(null)
+  const fitRef = useRef(null)
   const imageZoneInputRef = useRef(null)
 
   useEffect(() => {
@@ -155,14 +197,50 @@ function ElementView({ el, mode, selected, value, onSelect, onChange, onFill, sc
     if (!selected) setEditing(false)
   }, [selected])
 
-  // In fill mode, the filler may override the designer's font (used for
-  // the handwritten signature zones).
+  // In fill and export modes, the filler may override the designer's font
+  // (used for the handwritten signature zones).
   const effectiveFont =
-    mode === 'fill' && isZone ? valueFont(value) || el.font : el.font
+    (mode === 'fill' || mode === 'export') && isZone
+      ? valueFont(value) || el.font
+      : el.font
+
+  const displayedText = isZone ? valueText(value) || '' : isText ? el.text || '' : ''
+  const shouldAutoFit =
+    (isZone && (mode === 'fill' || mode === 'export')) || (isText && !editing)
+
+  useLayoutEffect(() => {
+    if (shouldAutoFit && fitRef.current) {
+      fitFontSize(fitRef.current, el.fontSize)
+    }
+  }, [
+    shouldAutoFit,
+    displayedText,
+    el.fontSize,
+    el.w,
+    el.h,
+    effectiveFont,
+    el.bold,
+    el.italic,
+    el.align,
+    mode,
+  ])
+
+  useEffect(() => {
+    if (!shouldAutoFit || !document.fonts?.ready) return
+    let cancelled = false
+    document.fonts.ready.then(() => {
+      if (!cancelled && fitRef.current) {
+        fitFontSize(fitRef.current, el.fontSize)
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [shouldAutoFit, el.fontSize, effectiveFont, mode])
 
   const bodyStyle = {
     fontFamily: fontStackOf(effectiveFont),
-    fontSize: el.fontSize,
+    ...(shouldAutoFit ? {} : { fontSize: el.fontSize }),
     color: el.color,
     textAlign: el.align || 'left',
     fontWeight: el.bold ? 700 : 400,
@@ -176,7 +254,7 @@ function ElementView({ el, mode, selected, value, onSelect, onChange, onFill, sc
       // the same text layout as the rest of the document instead of the
       // textarea's own padding/line-height quirks.
       return (
-        <div className="zone-export" style={bodyStyle}>
+        <div ref={fitRef} className="zone-export" style={bodyStyle}>
           {valueText(value) || ''}
         </div>
       )
@@ -186,6 +264,7 @@ function ElementView({ el, mode, selected, value, onSelect, onChange, onFill, sc
       const font = valueFont(value)
       return (
         <textarea
+          ref={fitRef}
           className="zone-input"
           style={bodyStyle}
           value={text}
@@ -305,6 +384,7 @@ function ElementView({ el, mode, selected, value, onSelect, onChange, onFill, sc
       }
       return (
         <div
+          ref={fitRef}
           className="text-body"
           style={bodyStyle}
           onDoubleClick={(e) => {

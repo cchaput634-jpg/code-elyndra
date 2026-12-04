@@ -139,6 +139,9 @@ export default function PresetView() {
     const node = canvasRef.current
     const prevTransform = node.style.transform
     node.style.transform = 'scale(1)'
+    if (document.fonts?.ready) {
+      await document.fonts.ready
+    }
     setExporting(true)
     // Let React paint the export-mode (div) version before html2canvas reads
     // the DOM, so textareas are not what gets snapshotted.
