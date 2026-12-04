@@ -48,6 +48,59 @@
 
 .sub-crumb { color: var(--p-text-mute); font-size: 13px; font-style: italic; }
 
+.preset-root .zoom-controls {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.preset-root .zoom-btn,
+.preset-root .zoom-reset {
+  background: transparent;
+  color: var(--p-text);
+  border: 1px solid var(--p-panel-br);
+  border-radius: 3px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.preset-root .zoom-btn {
+  width: 28px;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.preset-root .zoom-reset {
+  min-width: 48px;
+  padding: 0 8px;
+  color: var(--p-accent-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.preset-root .zoom-btn:hover:not(:disabled),
+.preset-root .zoom-reset:hover {
+  border-color: var(--p-accent);
+  color: var(--p-accent-soft);
+}
+
+.preset-root .zoom-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.preset-root .zoom-slider {
+  width: 110px;
+  accent-color: var(--p-accent);
+  cursor: pointer;
+}
+
 .preset-root .library { padding: 0; }
 
 .preset-root .lib-head {
@@ -107,7 +160,6 @@
   padding: 16px;
   display: flex;
   align-items: flex-start;
-  justify-content: center;
   background: var(--stage-bg-2);
   border: none;
 }
@@ -116,6 +168,7 @@
 
 .preset-root .canvas-shell {
   flex-shrink: 0;
+  margin: 0 auto;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
   background: #fff;
   overflow: hidden;

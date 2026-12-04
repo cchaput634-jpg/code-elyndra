@@ -30,6 +30,15 @@ function emptyDoc() {
   }
 }
 
+const DEFAULT_ZOOM = 0.65
+const MIN_ZOOM = 0.4
+const MAX_ZOOM = 2
+const ZOOM_STEP = 0.15
+
+function clampZoom(z) {
+  return Math.round(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z)) * 100) / 100
+}
+
 export default function PresetView() {
   const [view, setView] = useState('library')
   const [doc, setDoc] = useState(emptyDoc())
@@ -42,7 +51,9 @@ export default function PresetView() {
   const [busy, setBusy] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [folders, setFolders] = useState([])
+  const [zoom, setZoom] = useState(DEFAULT_ZOOM)
   const canvasRef = useRef(null)
+  const stageRef = useRef(null)
 
   const refreshLists = async () => {
     const [p, i] = await Promise.all([listPresets(), listInstances()])
@@ -58,6 +69,21 @@ export default function PresetView() {
     if (view === 'fill') {
       listFolders().then(setFolders)
     }
+  }, [view])
+
+  // Allow Ctrl/Cmd + mouse wheel to zoom the document in fill mode.
+  useEffect(() => {
+    if (view !== 'fill') return
+    const stage = stageRef.current
+    if (!stage) return
+    const onWheel = (e) => {
+      if (!e.ctrlKey && !e.metaKey) return
+      e.preventDefault()
+      const delta = e.deltaY < 0 ? 0.1 : -0.1
+      setZoom((z) => clampZoom(z + delta))
+    }
+    stage.addEventListener('wheel', onWheel, { passive: false })
+    return () => stage.removeEventListener('wheel', onWheel)
   }, [view])
 
   const openNewPreset = () => {
@@ -85,6 +111,7 @@ export default function PresetView() {
     setValues({})
     setInstanceName('')
     setCurrentInstanceId(null)
+    setZoom(DEFAULT_ZOOM)
     setView('fill')
   }
 
@@ -102,6 +129,7 @@ export default function PresetView() {
     setValues(inst.values || {})
     setInstanceName(inst.name || '')
     setCurrentInstanceId(inst.id)
+    setZoom(DEFAULT_ZOOM)
     setView('fill')
   }
 
@@ -250,6 +278,46 @@ export default function PresetView() {
           </span>
         ) : null}
         {busy ? <span className="busy">Synchronisation…</span> : null}
+        {view === 'fill' ? (
+          <div className="zoom-controls" title="Zoom (Ctrl + molette sur le document)">
+            <button
+              type="button"
+              className="zoom-btn"
+              onClick={() => setZoom((z) => clampZoom(z - ZOOM_STEP))}
+              disabled={zoom <= MIN_ZOOM}
+              aria-label="Dézoomer"
+            >
+              −
+            </button>
+            <input
+              type="range"
+              className="zoom-slider"
+              min={MIN_ZOOM}
+              max={MAX_ZOOM}
+              step={0.05}
+              value={zoom}
+              onChange={(e) => setZoom(clampZoom(Number(e.target.value)))}
+              aria-label="Niveau de zoom"
+            />
+            <button
+              type="button"
+              className="zoom-btn"
+              onClick={() => setZoom((z) => clampZoom(z + ZOOM_STEP))}
+              disabled={zoom >= MAX_ZOOM}
+              aria-label="Zoomer"
+            >
+              +
+            </button>
+            <button
+              type="button"
+              className="zoom-reset"
+              onClick={() => setZoom(DEFAULT_ZOOM)}
+              title={`Réinitialiser le zoom (${Math.round(DEFAULT_ZOOM * 100)}%)`}
+            >
+              {Math.round(zoom * 100)}%
+            </button>
+          </div>
+        ) : null}
       </div>
       {view === 'library' ? (
         <Library
@@ -264,7 +332,7 @@ export default function PresetView() {
         />
       ) : (
         <div className="editor">
-          <div className="stage-area">
+          <div className="stage-area" ref={stageRef}>
             <Canvas
               doc={doc}
               mode={exporting ? 'export' : view === 'design' ? 'design' : 'fill'}
@@ -275,6 +343,7 @@ export default function PresetView() {
               onFillChange={(id, v) => setValues({ ...values, [id]: v })}
               onAddElement={addElement}
               canvasRef={canvasRef}
+              scale={exporting ? 1 : view === 'fill' ? zoom : DEFAULT_ZOOM}
             />
           </div>
           {view === 'design' ? (
