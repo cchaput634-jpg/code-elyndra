@@ -8,6 +8,7 @@ import {
   valueFont,
 } from '../lib/presets.js'
 import { pathTo } from '../../folders/lib/storage.js'
+import { EXPORT_FORMATS, formatMeta } from '../../utils/convert.js'
 
 function SignatureFontPicker({ currentFont, onPick }) {
   const [expanded, setExpanded] = useState(false)
@@ -66,14 +67,16 @@ export default function FillSidebar({
   values,
   onFill,
   onSaveInstance,
-  onDownloadPdf,
+  onDownload,
   onSaveToFolder,
   folders = [],
   instanceName,
   setInstanceName,
 }) {
   const [folderId, setFolderId] = useState('')
+  const [exportFormat, setExportFormat] = useState('pdf')
   const zones = doc.elements.filter((e) => e.kind === 'zone' || e.kind === 'image-zone')
+  const currentFormat = formatMeta(exportFormat)
 
   return (
     <aside className="sidebar">
@@ -168,12 +171,28 @@ export default function FillSidebar({
             placeholder="Ex. Convocation Alice"
           />
         </label>
+        <div className="field">
+          <span>Format d'export</span>
+          <div className="toggles">
+            {EXPORT_FORMATS.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                className={`chip ${exportFormat === f.id ? 'on' : ''}`}
+                style={{ flex: 1, width: 'auto', fontSize: 12 }}
+                onClick={() => setExportFormat(f.id)}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="col">
           <button type="button" className="btn primary" onClick={onSaveInstance}>
             Enregistrer l'instance
           </button>
-          <button type="button" className="btn" onClick={onDownloadPdf}>
-            Télécharger en PDF
+          <button type="button" className="btn" onClick={() => onDownload?.(exportFormat)}>
+            Télécharger en {currentFormat.label}
           </button>
         </div>
       </section>
@@ -200,9 +219,9 @@ export default function FillSidebar({
           type="button"
           className="btn"
           disabled={!folderId}
-          onClick={() => onSaveToFolder?.(folderId)}
+          onClick={() => onSaveToFolder?.(folderId, exportFormat)}
         >
-          Enregistrer dans le dossier
+          Enregistrer en {currentFormat.label} dans le dossier
         </button>
       </section>
     </aside>

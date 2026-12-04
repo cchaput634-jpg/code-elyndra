@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import jsPDF from 'jspdf'
 import html2canvas from 'html2canvas'
 import Canvas from './components/Canvas.jsx'
 import DesignSidebar from './components/DesignSidebar.jsx'
 import FillSidebar from './components/FillSidebar.jsx'
 import Library from './components/Library.jsx'
 import { pageSize, DEFAULT_BG } from './lib/constants.js'
+import { canvasToExport, triggerBlobDownload } from '../utils/convert.js'
 import './preset.css'
 import {
   deleteInstance,
@@ -162,8 +162,9 @@ export default function PresetView() {
     alert(`Instance "${name}" enregistrée.`)
   }
 
-  // Builds the PDF from the canvas and returns a jsPDF instance.
-  const buildPdf = async () => {
+  // Renders the canvas in export mode and converts it to the requested format
+  // ('pdf', 'jpeg', or 'png').
+  const buildExport = async (formatId = 'pdf') => {
     const node = canvasRef.current
     const prevTransform = node.style.transform
     node.style.transform = 'scale(1)'
@@ -185,44 +186,34 @@ export default function PresetView() {
         windowWidth: pageW,
         windowHeight: pageH,
       })
-      const img = canvas.toDataURL('image/png')
-      const pdf = new jsPDF({
-        orientation: doc.orientation === 'landscape' ? 'landscape' : 'portrait',
-        unit: 'pt',
-        format: 'a4',
-      })
-      const pageWpt = pdf.internal.pageSize.getWidth()
-      const pageHpt = pdf.internal.pageSize.getHeight()
-      pdf.addImage(img, 'PNG', 0, 0, pageWpt, pageHpt)
-      return pdf
+      return await canvasToExport(canvas, formatId, doc.orientation)
     } finally {
       setExporting(false)
       node.style.transform = prevTransform
     }
   }
 
-  const handleDownloadPdf = async () => {
+  const handleDownload = async (formatId = 'pdf') => {
     if (!canvasRef.current) return
-    const pdf = await buildPdf()
+    const { blob, ext } = await buildExport(formatId)
     const fname = (instanceName || doc.name || 'document').replace(/\s+/g, '-')
-    pdf.save(`${fname}.pdf`)
+    triggerBlobDownload(blob, `${fname}.${ext}`)
   }
 
-  const handleSaveToFolder = async (folderId) => {
+  const handleSaveToFolder = async (folderId, formatId = 'pdf') => {
     if (!canvasRef.current || !folderId) return
     setBusy(true)
     try {
-      const pdf = await buildPdf()
-      const blob = pdf.output('blob')
+      const { blob, mime, ext } = await buildExport(formatId)
       const fname = (instanceName || doc.name || 'document').replace(/\s+/g, '-')
       await addDocument({
         folderId,
-        name: `${fname}.pdf`,
-        mime: 'application/pdf',
+        name: `${fname}.${ext}`,
+        mime,
         src: blob,
         size: blob.size,
       })
-      alert('Document enregistré dans le dossier.')
+      alert(`Document enregistré dans le dossier (.${ext}).`)
     } catch (e) {
       console.error(e)
       alert("Échec de l'enregistrement dans le dossier.")
@@ -361,7 +352,7 @@ export default function PresetView() {
               values={values}
               onFill={(id, v) => setValues({ ...values, [id]: v })}
               onSaveInstance={handleSaveInstance}
-              onDownloadPdf={handleDownloadPdf}
+              onDownload={handleDownload}
               onSaveToFolder={handleSaveToFolder}
               folders={folders}
               instanceName={instanceName}

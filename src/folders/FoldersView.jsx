@@ -17,9 +17,114 @@ import {
   renameFolder,
   setFolderStatus,
 } from './lib/storage.js'
+import {
+  availableTargetFormats,
+  convertDocument,
+  formatMeta,
+  triggerBlobDownload,
+} from '../utils/convert.js'
 import './folders.css'
 
-function PreviewWindow({ preview, onClose, onDownload }) {
+function ConvertModal({ doc, onClose, onSaved }) {
+  const targets = availableTargetFormats(doc.mime)
+  const [target, setTarget] = useState(targets[0] || 'jpeg')
+  const [working, setWorking] = useState(false)
+  const [error, setError] = useState('')
+
+  const runConvert = async (mode) => {
+    setWorking(true)
+    setError('')
+    try {
+      const files = await convertDocument(doc, target)
+      if (mode === 'download') {
+        for (const f of files) {
+          triggerBlobDownload(f.blob, f.name)
+        }
+        onClose()
+      } else {
+        for (const f of files) {
+          await addDocument({
+            folderId: doc.folderId ?? null,
+            name: f.name,
+            mime: f.mime,
+            src: f.blob,
+            size: f.size,
+          })
+        }
+        await onSaved?.()
+        onClose()
+      }
+    } catch (e) {
+      console.error('convertDocument', e)
+      setError(e?.message || 'Échec de la conversion.')
+    } finally {
+      setWorking(false)
+    }
+  }
+
+  const label = formatMeta(target).label
+
+  return (
+    <div className="convert-backdrop" onClick={() => !working && onClose()}>
+      <div className="convert-modal" onClick={(e) => e.stopPropagation()}>
+        <header className="convert-head">
+          <h3>Convertir le document</h3>
+          <button
+            type="button"
+            className="tiny"
+            disabled={working}
+            onClick={onClose}
+          >
+            Fermer
+          </button>
+        </header>
+        <div className="convert-body">
+          <div className="convert-file" title={doc.name}>
+            {doc.name}
+          </div>
+          <div className="convert-label">Format cible</div>
+          <div className="convert-choices">
+            {targets.map((id) => {
+              const meta = formatMeta(id)
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={`convert-chip ${target === id ? 'on' : ''}`}
+                  disabled={working}
+                  onClick={() => setTarget(id)}
+                >
+                  {meta.label}
+                </button>
+              )
+            })}
+          </div>
+          {error ? <div className="convert-error">{error}</div> : null}
+          <div className="convert-actions">
+            <button
+              type="button"
+              className="btn primary"
+              disabled={working}
+              onClick={() => runConvert('save')}
+            >
+              {working ? 'Conversion…' : `Enregistrer en ${label} dans le dossier`}
+            </button>
+            <button
+              type="button"
+              className="btn"
+              disabled={working}
+              onClick={() => runConvert('download')}
+            >
+              {working ? 'Conversion…' : `Télécharger en ${label}`}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function PreviewWindow({ preview, onClose, onDownload, onConvert }) {
   const defaultW = Math.min(1000, Math.max(320, (typeof window !== 'undefined' ? window.innerWidth : 800) - 40))
   const defaultH = Math.min(760, Math.max(360, (typeof window !== 'undefined' ? window.innerHeight : 600) - 80))
   const [maximized, setMaximized] = useState(false)
@@ -61,6 +166,11 @@ function PreviewWindow({ preview, onClose, onDownload }) {
         <header className="overlay-head">
           <h3>{preview.name}</h3>
           <div className="row">
+            {availableTargetFormats(preview.mime).length > 0 ? (
+              <button type="button" className="tiny" onClick={onConvert}>
+                Convertir
+              </button>
+            ) : null}
             <button type="button" className="tiny" onClick={onDownload}>
               Télécharger
             </button>
@@ -107,6 +217,7 @@ export default function FoldersView() {
   const [loading, setLoading] = useState(true)
   const [currentId, setCurrentId] = useState(null)
   const [preview, setPreview] = useState(null)
+  const [converting, setConverting] = useState(null)
   const [newFolderName, setNewFolderName] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -445,6 +556,11 @@ export default function FoldersView() {
               <button type="button" className="tiny" onClick={() => setPreview(d)}>
                 Voir
               </button>
+              {availableTargetFormats(d.mime).length > 0 ? (
+                <button type="button" className="tiny" onClick={() => setConverting(d)}>
+                  Convertir
+                </button>
+              ) : null}
               <button type="button" className="tiny" onClick={() => handleDownload(d)}>
                 Télécharger
               </button>
@@ -464,6 +580,15 @@ export default function FoldersView() {
           preview={preview}
           onClose={() => setPreview(null)}
           onDownload={() => handleDownload(preview)}
+          onConvert={() => setConverting(preview)}
+        />
+      ) : null}
+
+      {converting ? (
+        <ConvertModal
+          doc={converting}
+          onClose={() => setConverting(null)}
+          onSaved={refresh}
         />
       ) : null}
     </div>
