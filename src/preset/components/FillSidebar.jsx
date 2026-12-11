@@ -346,6 +346,7 @@ export default function FillSidebar({
           </button>
           <button type="button" className="btn" onClick={() => onDownload?.(exportFormat)}>
             Télécharger en {currentFormat.label}
+            {pageCount > 1 ? ` (${pageCount} pages)` : ''}
           </button>
         </div>
       </section>
@@ -375,6 +376,7 @@ export default function FillSidebar({
           onClick={() => onSaveToFolder?.(folderId, exportFormat)}
         >
           Enregistrer en {currentFormat.label} dans le dossier
+          {pageCount > 1 ? ` (${pageCount} p.)` : ''}
         </button>
       </section>
     </aside>

@@ -798,6 +798,35 @@
   background: rgba(192, 80, 80, 0.12);
 }
 
+.preset-root .pages-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin: 0 auto;
+  padding-bottom: 24px;
+}
+
+.preset-root .page-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.preset-root .page-slot-label {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-text-mute);
+}
+
+.preset-root .page-slot.is-active .page-slot-label {
+  color: var(--p-accent-soft);
+}
+
+.preset-root .page-slot.is-active .canvas-shell {
+  box-shadow: 0 0 0 2px var(--p-accent), 0 20px 60px rgba(0, 0, 0, 0.55);
+}
+
 /* ---- Code pénal charges picker inside FillSidebar ---- */
 
 .preset-root .charges-picker-wrap {

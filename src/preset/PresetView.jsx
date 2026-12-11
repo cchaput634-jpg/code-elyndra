@@ -69,7 +69,8 @@ export default function PresetView() {
   const [exporting, setExporting] = useState(false)
   const [folders, setFolders] = useState([])
   const [zoom, setZoom] = useState(DEFAULT_ZOOM)
-  const canvasRef = useRef(null)
+  const canvasRefs = useRef([])
+  const pageWrapRefs = useRef([])
   const stageRef = useRef(null)
 
   const refreshLists = async () => {
@@ -136,40 +137,70 @@ export default function PresetView() {
     })
   }
 
-  const patchElement = (id, patch) => {
-    const nextElements = currentPage.elements.map((e) =>
-      e.id === id ? { ...e, ...patch } : e,
+  const patchElementOnPage = (targetPageIdx, id, patch) => {
+    const nextPages = pages.map((p, idx) =>
+      idx === targetPageIdx
+        ? {
+            ...p,
+            elements: p.elements.map((e) => (e.id === id ? { ...e, ...patch } : e)),
+          }
+        : p,
     )
-    setCurrentPageDoc({ ...currentPageDoc, elements: nextElements })
+    setDoc({
+      ...doc,
+      pages: nextPages,
+      background: nextPages[0]?.background ?? null,
+      elements: nextPages[0]?.elements || [],
+    })
   }
 
-  const addElement = (partial) => {
+  const addElementOnPage = (targetPageIdx, partial) => {
     const el = { id: uid(), ...partial }
-    setCurrentPageDoc({
-      ...currentPageDoc,
-      elements: [...currentPage.elements, el],
+    const nextPages = pages.map((p, idx) =>
+      idx === targetPageIdx ? { ...p, elements: [...p.elements, el] } : p,
+    )
+    setDoc({
+      ...doc,
+      pages: nextPages,
+      background: nextPages[0]?.background ?? null,
+      elements: nextPages[0]?.elements || [],
     })
+    setPageIndex(targetPageIdx)
     setSelectedId(el.id)
+  }
+
+  const jumpToPage = (idx) => {
+    setPageIndex(idx)
+    setSelectedId(null)
+    pageWrapRefs.current[idx]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   const handleAddPage = () => {
     const np = emptyPage(currentPage.background ?? DEFAULT_BG)
     const nextPages = [...pages, np]
+    const nextIdx = nextPages.length - 1
     setDoc({ ...doc, pages: nextPages })
-    setPageIndex(nextPages.length - 1)
+    setPageIndex(nextIdx)
     setSelectedId(null)
+    setTimeout(() => {
+      pageWrapRefs.current[nextIdx]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 50)
   }
 
   const handleDuplicatePage = () => {
     const cloned = clonePageWithFreshIds(currentPage)
+    const nextIdx = safePageIndex + 1
     const nextPages = [
-      ...pages.slice(0, safePageIndex + 1),
+      ...pages.slice(0, nextIdx),
       cloned,
-      ...pages.slice(safePageIndex + 1),
+      ...pages.slice(nextIdx),
     ]
     setDoc({ ...doc, pages: nextPages })
-    setPageIndex(safePageIndex + 1)
+    setPageIndex(nextIdx)
     setSelectedId(null)
+    setTimeout(() => {
+      pageWrapRefs.current[nextIdx]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 50)
   }
 
   const handleDeletePage = () => {
@@ -290,26 +321,23 @@ export default function PresetView() {
   const waitForPaint = () =>
     new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
 
-  // Renders every page of the document in export mode at scale(1) and builds
-  // either one multi-page PDF or one JPEG/PNG file per page.
+  // Renders EVERY page of the preset in export mode at scale(1) and builds
+  // one complete multi-page PDF (or one JPEG/PNG file per page).
   const buildExportFiles = async (formatId = 'pdf') => {
-    const prevPageIndex = safePageIndex
     if (document.fonts?.ready) {
       await document.fonts.ready
     }
     setExporting(true)
+    await waitForPaint()
     try {
       const [pageW, pageH] = pageSize(doc.orientation)
       const canvases = []
 
       for (let i = 0; i < pages.length; i++) {
-        setPageIndex(i)
-        await waitForPaint()
-        const node = canvasRef.current
+        const node = canvasRefs.current[i]
         if (!node) continue
         const prevTransform = node.style.transform
         node.style.transform = 'scale(1)'
-        await waitForPaint()
         try {
           const canvas = await html2canvas(node, {
             backgroundColor: null,
@@ -357,18 +385,20 @@ export default function PresetView() {
       }
       return files
     } finally {
-      setPageIndex(prevPageIndex)
       setExporting(false)
     }
   }
 
   const handleDownload = async (formatId = 'pdf') => {
-    if (!canvasRef.current) return
+    if (!canvasRefs.current[0]) return
     setBusy(true)
     try {
       const files = await buildExportFiles(formatId)
-      for (const f of files) {
-        triggerBlobDownload(f.blob, f.name)
+      for (let i = 0; i < files.length; i++) {
+        triggerBlobDownload(files[i].blob, files[i].name)
+        if (i < files.length - 1) {
+          await new Promise((r) => setTimeout(r, 250))
+        }
       }
     } finally {
       setBusy(false)
@@ -376,7 +406,7 @@ export default function PresetView() {
   }
 
   const handleSaveToFolder = async (folderId, formatId = 'pdf') => {
-    if (!canvasRef.current || !folderId) return
+    if (!canvasRefs.current[0] || !folderId) return
     setBusy(true)
     try {
       const files = await buildExportFiles(formatId)
@@ -549,10 +579,7 @@ export default function PresetView() {
                   key={p.id || idx}
                   type="button"
                   className={`page-tab ${idx === safePageIndex ? 'active' : ''}`}
-                  onClick={() => {
-                    setPageIndex(idx)
-                    setSelectedId(null)
-                  }}
+                  onClick={() => jumpToPage(idx)}
                 >
                   Page {idx + 1}
                 </button>
@@ -566,9 +593,9 @@ export default function PresetView() {
                 type="button"
                 className="page-btn"
                 onClick={handleDuplicatePage}
-                title="Dupliquer cette page (pratique pour ajouter une nouvelle Pièce)"
+                title="Dupliquer la page active (pratique pour ajouter une nouvelle Pièce)"
               >
-                Dupliquer la page
+                Dupliquer la page {safePageIndex + 1}
               </button>
               {pages.length > 1 ? (
                 <button
@@ -576,7 +603,7 @@ export default function PresetView() {
                   className="page-btn danger"
                   onClick={handleDeletePage}
                 >
-                  Supprimer la page
+                  Supprimer la page {safePageIndex + 1}
                 </button>
               ) : null}
             </div>
@@ -584,18 +611,54 @@ export default function PresetView() {
 
           <div className="editor">
             <div className="stage-area" ref={stageRef}>
-              <Canvas
-                doc={currentPageDoc}
-                mode={exporting ? 'export' : view === 'design' ? 'design' : 'fill'}
-                values={values}
-                selectedId={selectedId}
-                onSelect={setSelectedId}
-                onChange={patchElement}
-                onFillChange={(id, v) => setValues({ ...values, [id]: v })}
-                onAddElement={addElement}
-                canvasRef={canvasRef}
-                scale={exporting ? 1 : view === 'fill' ? zoom : DEFAULT_ZOOM}
-              />
+              <div className="pages-stack">
+                {pages.map((p, idx) => {
+                  const pageDoc = {
+                    ...doc,
+                    background: p.background,
+                    elements: p.elements,
+                  }
+                  const isActive = idx === safePageIndex
+                  return (
+                    <div
+                      key={p.id || idx}
+                      ref={(el) => {
+                        pageWrapRefs.current[idx] = el
+                      }}
+                      className={`page-slot ${isActive ? 'is-active' : ''}`}
+                      onMouseDown={() => {
+                        if (pageIndex !== idx) {
+                          setPageIndex(idx)
+                          setSelectedId(null)
+                        }
+                      }}
+                    >
+                      {pages.length > 1 ? (
+                        <div className="page-slot-label">
+                          Page {idx + 1} / {pages.length}
+                        </div>
+                      ) : null}
+                      <Canvas
+                        doc={pageDoc}
+                        mode={exporting ? 'export' : view === 'design' ? 'design' : 'fill'}
+                        values={values}
+                        selectedId={isActive ? selectedId : null}
+                        onSelect={(elId) => {
+                          setPageIndex(idx)
+                          setSelectedId(elId)
+                        }}
+                        onChange={(elId, patch) => patchElementOnPage(idx, elId, patch)}
+                        onFillChange={(elId, v) => setValues({ ...values, [elId]: v })}
+                        onAddElement={(partial) => addElementOnPage(idx, partial)}
+                        canvasRef={(el) => {
+                          canvasRefs.current[idx] = el
+                        }}
+                        scale={exporting ? 1 : view === 'fill' ? zoom : DEFAULT_ZOOM}
+                      />
+                    </div>
+                  )
+                })}
+              </div>
             </div>
             {view === 'design' ? (
               <DesignSidebar
