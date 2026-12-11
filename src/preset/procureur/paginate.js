@@ -5,7 +5,7 @@
 
 export const PROC_PAGE_W = 794
 export const PROC_PAGE_H = 1123
-export const PROC_PAD_TOP = 135
+export const PROC_PAD_TOP = 152
 export const PROC_PAD_BOTTOM = 110
 export const PROC_PAD_X = 105
 export const PROC_CONTENT_W = PROC_PAGE_W - PROC_PAD_X * 2
@@ -106,11 +106,31 @@ function splitParagraphToFit(paragraph, maxHeight) {
 // Paginates a single piece's text + optional image across 1..N pages.
 // Every piece always starts on its own fresh page.
 function paginatePiece(piece, pieceNumber) {
+  const subtitle = (piece.title || '').trim()
+  const headerCost = PIECE_HEADER_H + measureSubtitleHeight(subtitle)
+
+  // If the piece is switched to Image mode, dedicate the page to the imported image.
+  if (piece.mode === 'image') {
+    return [
+      {
+        kind: 'piece',
+        pieceId: piece.id,
+        pieceNumber,
+        isContinuation: false,
+        title: subtitle,
+        text: '',
+        image: piece.image || '',
+        imageCaption: piece.imageCaption || '',
+        imageMaxH: Math.max(240, PROC_CONTENT_H - headerCost - 44),
+        remainingH: 0,
+        hasSignature: false,
+      },
+    ]
+  }
+
   const pages = []
   const rawText = (piece.text || '').replace(/\r\n/g, '\n')
   const paragraphs = rawText.length > 0 ? rawText.split('\n') : []
-  const subtitle = (piece.title || '').trim()
-  const headerCost = PIECE_HEADER_H + measureSubtitleHeight(subtitle)
 
   let isFirstPageOfPiece = true
   let currentChunks = []

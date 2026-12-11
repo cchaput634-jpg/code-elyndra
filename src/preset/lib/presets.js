@@ -4,8 +4,9 @@ export function uid() {
   return Math.random().toString(36).slice(2, 10)
 }
 
-// Fill values can be either a plain string or an object { text, font }
-// (used when the filler picks a different font than the designer set).
+// Fill values can be either a plain string, an object { text, font }
+// (used when the filler picks a different font than the designer set),
+// or { kind: 'image', src, text?, font? } when a text zone is switched to image mode.
 export function valueText(v) {
   if (v == null) return ''
   if (typeof v === 'string') return v
@@ -14,6 +15,12 @@ export function valueText(v) {
 export function valueFont(v) {
   if (v && typeof v === 'object') return v.font || null
   return null
+}
+export function isImageValue(v) {
+  return Boolean(v && typeof v === 'object' && v.kind === 'image')
+}
+export function valueImage(v) {
+  return isImageValue(v) ? v.src || '' : ''
 }
 
 // Handwritten fonts offered under every signature zone in fill mode.

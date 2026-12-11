@@ -6,6 +6,8 @@ import {
   ALL_SIGNATURE_FONTS,
   valueText,
   valueFont,
+  isImageValue,
+  valueImage,
 } from '../lib/presets.js'
 import { pathTo } from '../../folders/lib/storage.js'
 import { EXPORT_FORMATS, formatMeta } from '../../utils/convert.js'
@@ -127,6 +129,8 @@ export default function FillSidebar({
             }
 
             const current = values[z.id]
+            const asImage = isImageValue(current)
+            const imgSrc = valueImage(current)
             const text = valueText(current)
             const currentFont = valueFont(current) || z.font
             const isSignature = ALL_SIGNATURE_FONTS.includes(z.font)
@@ -143,17 +147,80 @@ export default function FillSidebar({
               else onFill(z.id, { text, font: newFont })
             }
 
+            const toggleMode = () => {
+              if (asImage) {
+                const font = valueFont(current)
+                onFill(z.id, font ? { text, font } : text)
+              } else {
+                const font = valueFont(current)
+                onFill(z.id, { kind: 'image', src: imgSrc, text, ...(font ? { font } : {}) })
+              }
+            }
+
+            const setImageSrc = (src) => {
+              const font = valueFont(current)
+              onFill(z.id, { kind: 'image', src, text, ...(font ? { font } : {}) })
+            }
+
             return (
               <div key={z.id} className="field">
-                <span>{z.label || 'Zone'}</span>
-                <textarea
-                  rows={2}
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                />
-                {isSignature ? (
-                  <SignatureFontPicker currentFont={currentFont} onPick={setFont} />
-                ) : null}
+                <div className="field-head">
+                  <span>{z.label || 'Zone'}</span>
+                  <button
+                    type="button"
+                    className={`mode-switch-btn ${asImage ? 'on' : ''}`}
+                    onClick={toggleMode}
+                    title={
+                      asImage
+                        ? 'Basculer cette zone en texte'
+                        : 'Basculer cette zone en image importée'
+                    }
+                  >
+                    {asImage ? 'Aa' : '🖼'}
+                  </button>
+                </div>
+                {asImage ? (
+                  <>
+                    <label className="file-btn">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        hidden
+                        onChange={(e) => {
+                          const f = e.target.files?.[0]
+                          if (!f) return
+                          const reader = new FileReader()
+                          reader.onload = () => setImageSrc(String(reader.result))
+                          reader.readAsDataURL(f)
+                          e.target.value = ''
+                        }}
+                      />
+                      <span>
+                        {imgSrc ? "Changer l'image" : 'Importer une image'}
+                      </span>
+                    </label>
+                    {imgSrc ? (
+                      <button
+                        type="button"
+                        className="link danger"
+                        onClick={() => setImageSrc('')}
+                      >
+                        Retirer
+                      </button>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    <textarea
+                      rows={2}
+                      value={text}
+                      onChange={(e) => setText(e.target.value)}
+                    />
+                    {isSignature ? (
+                      <SignatureFontPicker currentFont={currentFont} onPick={setFont} />
+                    ) : null}
+                  </>
+                )}
               </div>
             )
           })

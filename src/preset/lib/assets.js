@@ -15,6 +15,13 @@ const BUILT_IN = [
     src: '/asset-balance-justice.png',
     builtin: true,
   },
+  {
+    id: 'builtin-bureau-procureur',
+    name: 'Bureau du Procureur',
+    category: 'sceau',
+    src: '/asset-bureau-procureur.png',
+    builtin: true,
+  },
 ]
 
 function mapAssetRow(r) {

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Rnd } from 'react-rnd'
 import { pageSize, fontStackOf } from '../lib/constants.js'
-import { valueText, valueFont } from '../lib/presets.js'
+import { valueText, valueFont, isImageValue, valueImage } from '../lib/presets.js'
 
 const MIN_FONT_SIZE = 6
 
@@ -204,9 +204,10 @@ function ElementView({ el, mode, selected, value, onSelect, onChange, onFill, sc
       ? valueFont(value) || el.font
       : el.font
 
-  const displayedText = isZone ? valueText(value) || '' : isText ? el.text || '' : ''
+  const zoneAsImage = isZone && isImageValue(value)
+  const displayedText = isZone && !zoneAsImage ? valueText(value) || '' : isText ? el.text || '' : ''
   const shouldAutoFit =
-    (isZone && (mode === 'fill' || mode === 'export')) || (isText && !editing)
+    (isZone && !zoneAsImage && (mode === 'fill' || mode === 'export')) || (isText && !editing)
 
   useLayoutEffect(() => {
     if (shouldAutoFit && fitRef.current) {
@@ -249,6 +250,80 @@ function ElementView({ el, mode, selected, value, onSelect, onChange, onFill, sc
   }
 
   const content = (() => {
+    if (zoneAsImage && (mode === 'export' || mode === 'fill')) {
+      const imgSrc = valueImage(value)
+      const filled = imgSrc.length > 0
+      const updateImg = (src) => {
+        const prevText = valueText(value)
+        const prevFont = valueFont(value)
+        onFill({
+          kind: 'image',
+          src,
+          text: prevText,
+          ...(prevFont ? { font: prevFont } : {}),
+        })
+      }
+      if (mode === 'export') {
+        return filled ? (
+          <img
+            src={imgSrc}
+            alt=""
+            draggable={false}
+            style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+          />
+        ) : null
+      }
+      return (
+        <div className="image-zone-fill">
+          {filled ? (
+            <img
+              src={imgSrc}
+              alt=""
+              draggable={false}
+              style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+            />
+          ) : (
+            <span className="zone-label">{el.label || 'Image à importer'}</span>
+          )}
+          <input
+            ref={imageZoneInputRef}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              if (!f) return
+              const reader = new FileReader()
+              reader.onload = () => updateImg(String(reader.result))
+              reader.readAsDataURL(f)
+              e.target.value = ''
+            }}
+          />
+          <button
+            type="button"
+            className="image-zone-btn"
+            onClick={(e) => {
+              e.stopPropagation()
+              imageZoneInputRef.current?.click()
+            }}
+          >
+            {filled ? 'Changer' : 'Importer'}
+          </button>
+          {filled ? (
+            <button
+              type="button"
+              className="image-zone-btn secondary"
+              onClick={(e) => {
+                e.stopPropagation()
+                updateImg('')
+              }}
+            >
+              Retirer
+            </button>
+          ) : null}
+        </div>
+      )
+    }
     if (mode === 'export' && isZone) {
       // During PDF export, render zones as plain divs so html2canvas gets
       // the same text layout as the rest of the document instead of the

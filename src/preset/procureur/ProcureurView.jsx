@@ -30,6 +30,8 @@ import {
   paginateDossier,
 } from './paginate.js'
 
+const PROCUREUR_LOGO = '/asset-bureau-procureur.png'
+
 const ALL_ARTICLES = SECTIONS.flatMap((sec) =>
   sec.articles.map((a) => ({
     ...a,
@@ -110,6 +112,9 @@ function CoverContent({ dossier, hasSignature }) {
 
   return (
     <div ref={bodyRef} className="proc-cover">
+      {dossier.placeAndDate ? (
+        <div className="proc-cover-date">{dossier.placeAndDate}</div>
+      ) : null}
       <div className="proc-cover-head">
         <div className="proc-cover-title">
           {dossier.title || 'DOSSIER DE JUGEMENT'}
@@ -488,15 +493,42 @@ export default function ProcureurView({
     return (
       <div className="library">
         <div className="lib-head">
-          <h2>Dossiers du Procureur</h2>
-          <button type="button" className="btn primary" onClick={handleNew}>
+          <h2>Preset Procureur</h2>
+        </div>
+        <ul className="lib-grid">
+          <li className="lib-card proc-template-card">
+            <div className="proc-template-head">
+              <img
+                src={PROCUREUR_LOGO}
+                alt="Bureau du Procureur"
+                className="proc-template-logo"
+              />
+              <div>
+                <h3>Dossier de Jugement (vierge)</h3>
+                <p className="subtle">
+                  Modèle multi-pages A4 · Bureau du Procureur · Page de garde +
+                  Pièces (texte ou image) + Signature
+                </p>
+              </div>
+            </div>
+            <div className="row" style={{ marginTop: 10 }}>
+              <button type="button" className="btn primary" onClick={handleNew}>
+                Remplir un nouveau dossier
+              </button>
+            </div>
+          </li>
+        </ul>
+
+        <div className="lib-head">
+          <h2>Dossiers enregistrés</h2>
+          <button type="button" className="btn" onClick={handleNew}>
             + Nouveau dossier
           </button>
         </div>
         {dossiers.length === 0 ? (
           <p className="subtle">
-            Aucun dossier Procureur enregistré pour le moment. Créez-en un pour
-            préparer un dossier de jugement multi-pages.
+            Aucun dossier Procureur enregistré pour le moment. Utilisez le
+            modèle vierge ci-dessus pour démarrer.
           </p>
         ) : (
           <ul className="lib-grid">
@@ -567,6 +599,12 @@ export default function ProcureurView({
                     alt=""
                     draggable={false}
                   />
+                  <img
+                    className="proc-page-logo"
+                    src={PROCUREUR_LOGO}
+                    alt="Bureau du Procureur"
+                    draggable={false}
+                  />
                   <div
                     className="proc-page-inner"
                     style={{ width: PROC_CONTENT_W, height: PROC_CONTENT_H }}
@@ -622,12 +660,21 @@ export default function ProcureurView({
             />
           </label>
           <label className="field">
-            <span>Nom du prévenu (sous-titre)</span>
+            <span>Nom du prévenu / Affaire (sous-titre)</span>
             <input
               type="text"
               value={dossier.suspectName}
               onChange={(e) => patchDossier({ suspectName: e.target.value })}
               placeholder="Ex. Ludeus Kan"
+            />
+          </label>
+          <label className="field">
+            <span>Lieu et date (en-tête)</span>
+            <input
+              type="text"
+              value={dossier.placeAndDate || ''}
+              onChange={(e) => patchDossier({ placeAndDate: e.target.value })}
+              placeholder="Ex. Elyndra, le 12 novembre 1986"
             />
           </label>
         </section>
@@ -808,47 +855,67 @@ export default function ProcureurView({
                   placeholder="Ex. RAPPORT D'ARRESTATION"
                 />
               </label>
-              <label className="field">
-                <span>Contenu texte</span>
-                <textarea
-                  rows={5}
-                  value={p.text}
-                  onChange={(e) => patchPiece(p.id, { text: e.target.value })}
-                  placeholder="Témoignage, rapport d'arrestation, procès-verbal…"
-                />
-              </label>
               <div className="field">
-                <span>Preuve visuelle (optionnel)</span>
-                <label className="file-btn">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    hidden
-                    onChange={(e) => onPieceImageFile(p.id, e)}
-                  />
-                  <span>{p.image ? "Changer l'image" : '+ Joindre une image'}</span>
-                </label>
-                {p.image ? (
+                <div className="field-head">
+                  <span>{p.mode === 'image' ? 'Image importée' : 'Contenu texte'}</span>
+                  <button
+                    type="button"
+                    className={`mode-switch-btn ${p.mode === 'image' ? 'on' : ''}`}
+                    onClick={() =>
+                      patchPiece(p.id, {
+                        mode: p.mode === 'image' ? 'text' : 'image',
+                      })
+                    }
+                    title={
+                      p.mode === 'image'
+                        ? 'Basculer cette pièce en texte'
+                        : 'Basculer cette pièce en image importée'
+                    }
+                  >
+                    {p.mode === 'image' ? 'Aa' : '🖼'}
+                  </button>
+                </div>
+                {p.mode === 'image' ? (
                   <>
-                    <input
-                      type="text"
-                      value={p.imageCaption || ''}
-                      onChange={(e) =>
-                        patchPiece(p.id, { imageCaption: e.target.value })
-                      }
-                      placeholder="Légende de l'image (optionnel)"
-                    />
-                    <button
-                      type="button"
-                      className="link danger"
-                      onClick={() =>
-                        patchPiece(p.id, { image: '', imageCaption: '' })
-                      }
-                    >
-                      Retirer l'image
-                    </button>
+                    <label className="file-btn">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        hidden
+                        onChange={(e) => onPieceImageFile(p.id, e)}
+                      />
+                      <span>{p.image ? "Changer l'image" : '+ Importer une image'}</span>
+                    </label>
+                    {p.image ? (
+                      <>
+                        <input
+                          type="text"
+                          value={p.imageCaption || ''}
+                          onChange={(e) =>
+                            patchPiece(p.id, { imageCaption: e.target.value })
+                          }
+                          placeholder="Légende de l'image (optionnel)"
+                        />
+                        <button
+                          type="button"
+                          className="link danger"
+                          onClick={() =>
+                            patchPiece(p.id, { image: '', imageCaption: '' })
+                          }
+                        >
+                          Retirer l'image
+                        </button>
+                      </>
+                    ) : null}
                   </>
-                ) : null}
+                ) : (
+                  <textarea
+                    rows={5}
+                    value={p.text}
+                    onChange={(e) => patchPiece(p.id, { text: e.target.value })}
+                    placeholder="Témoignage, rapport d'arrestation, procès-verbal…"
+                  />
+                )}
               </div>
             </div>
           ))}

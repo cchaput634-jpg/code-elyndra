@@ -14,6 +14,7 @@ export function uid() {
 export function emptyPiece() {
   return {
     id: uid(),
+    mode: 'text',
     title: '',
     text: '',
     image: '',
@@ -27,6 +28,7 @@ export function emptyDossier() {
     name: 'Nouveau dossier de jugement',
     title: 'DOSSIER DE JUGEMENT',
     suspectName: '',
+    placeAndDate: '',
     victims: '',
     witnesses: '',
     suspectInfo: '',
@@ -51,7 +53,13 @@ function mapRow(r) {
     id: r.id,
     name: r.name || doc.name || 'Dossier sans nom',
     charges: Array.isArray(doc.charges) ? doc.charges : [],
-    pieces: Array.isArray(doc.pieces) ? doc.pieces : [],
+    pieces: Array.isArray(doc.pieces)
+      ? doc.pieces.map((p) => ({
+          ...emptyPiece(),
+          ...p,
+          mode: p.mode || (p.image && !p.text ? 'image' : 'text'),
+        }))
+      : [],
     createdAt: r.created_at ? new Date(r.created_at).getTime() : Date.now(),
     updatedAt: r.updated_at ? new Date(r.updated_at).getTime() : Date.now(),
   }
