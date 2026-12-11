@@ -1,9 +1,12 @@
-// Automatic page overflow for tall Pièce body zones.
-// If text in a tall body zone (h >= 350) would have to shrink below
-// MIN_READABLE_SIZE to fit, this helper splits the text cleanly at a readable
-// font size, inserts continuation page(s) right after the current page, and
-// moves any bottom footer zones (e.g. Qualité + Signature) to the bottom of
-// the last continuation page.
+// Automatic page overflow & collapse for tall Pièce body zones.
+// - If text in a tall body zone (h >= 350) would have to shrink below
+//   MIN_READABLE_SIZE to fit, this helper splits the text cleanly at a readable
+//   font size, inserts continuation page(s) right after the current page, and
+//   moves any bottom footer zones (e.g. Qualité + Signature) to the bottom of
+//   the last continuation page.
+// - When text is later deleted so it fits back on the original page (or a
+//   continuation page becomes empty), continuation page(s) are automatically
+//   removed and the footer zones are moved back to the bottom of the page.
 
 import { fontStackOf } from './constants.js'
 import { isImageValue, uid, valueFont, valueText } from './presets.js'
@@ -87,19 +90,47 @@ function wrapValue(text, font) {
   return font ? { text, font } : text
 }
 
+// Finds the overflow chain (root page + all immediately following continuation
+// pages) containing `pageIdx`, if any.
+function findChain(pages, pageIdx) {
+  const page = pages[pageIdx]
+  if (!page) return null
+  const rootId = page.continuationOf || page.id
+  const rootIdx = pages.findIndex((p) => p.id === rootId)
+  if (rootIdx < 0) return null
+
+  const contIndices = []
+  for (let i = rootIdx + 1; i < pages.length; i++) {
+    if (pages[i].continuationOf === rootId) contIndices.push(i)
+    else break
+  }
+  if (contIndices.length === 0) return null
+  return { rootId, rootIdx, contIndices }
+}
+
+function stripMovedMeta(el) {
+  const { _movedFromPage: _m, ...rest } = el
+  return rest
+}
+
+function stripOrigHeight(el) {
+  const { _origH: _h, ...rest } = el
+  return rest
+}
+
 /**
- * Checks whether filling `elId` with `rawValue` on `pages` causes an illegible
- * overflow on a tall body zone. If so, splits the text onto one or more new
- * continuation pages and moves footer elements (below the body zone, e.g.
- * Qualité + Signature) to the bottom of the final continuation page.
+ * Checks whether editing `elId` with `rawValue` on `pages` should:
+ * 1. Collapse an existing overflow chain back into 1 page (or drop an empty
+ *    continuation page) when text was deleted, OR
+ * 2. Expand onto continuation page(s) and move footer elements (e.g. Qualité +
+ *    Signature) to the bottom of the final continuation page when text overflows
+ *    past MIN_READABLE_SIZE.
  *
- * Returns `null` when no split is needed, or `{ pages, values, lastPageIndex }`.
+ * Returns `null` when no structural page change is needed, or
+ * `{ pages, values, lastPageIndex }`.
  */
 export function reflowOverflowIfNeeded(pages, values, elId, rawValue) {
   if (typeof document === 'undefined' || isImageValue(rawValue)) return null
-
-  const text = valueText(rawValue)
-  if (!text || text.length < 40) return null
 
   // Find the page and element being edited.
   let pageIdx = -1
@@ -116,32 +147,165 @@ export function reflowOverflowIfNeeded(pages, values, elId, rawValue) {
     return null
   }
 
+  const text = valueText(rawValue)
   const fontOverride = valueFont(rawValue)
   const effectiveFont = fontOverride || el.font
   const minSize = Math.min(MIN_READABLE_SIZE, el.fontSize || 16)
 
-  // Only split when the text would have to shrink below MIN_READABLE_SIZE.
+  // --- 1. Check if this page belongs to an existing overflow chain and can collapse ---
+  const chain = findChain(pages, pageIdx)
+  if (chain) {
+    const { rootId, rootIdx, contIndices } = chain
+    const rootPage = pages[rootIdx]
+    const rootBodyZone = (rootPage.elements || []).find(
+      (e) => e.kind === 'zone' && (e._origH || e.h >= BODY_MIN_HEIGHT),
+    )
+
+    if (rootBodyZone) {
+      const updatedValues = { ...values, [elId]: rawValue }
+      const chainZones = [rootBodyZone]
+      const movedFooterEls = []
+
+      for (const ci of contIndices) {
+        const cp = pages[ci]
+        for (const item of cp.elements || []) {
+          if (item._movedFromPage === rootId) {
+            movedFooterEls.push(item)
+          } else if (item.kind === 'zone' && item.id === cp.contZoneId) {
+            chainZones.push(item)
+          }
+        }
+      }
+
+      const parts = chainZones
+        .map((z) => valueText(updatedValues[z.id]).trim())
+        .filter(Boolean)
+      const combinedText = parts.join(' ')
+      const origH = rootBodyZone._origH || rootBodyZone.h
+
+      // Case A: Everything fits back on the original single page at readable size!
+      if (
+        measureHeight(combinedText, rootBodyZone, minSize, effectiveFont) <= origH
+      ) {
+        const restoredBody = {
+          ...stripOrigHeight(rootBodyZone),
+          h: origH,
+        }
+        const restoredRoot = {
+          ...rootPage,
+          elements: [
+            ...rootPage.elements.map((item) =>
+              item.id === rootBodyZone.id ? restoredBody : item,
+            ),
+            ...movedFooterEls.map(stripMovedMeta),
+          ],
+        }
+        const nextValues = { ...updatedValues }
+        for (const z of chainZones.slice(1)) {
+          delete nextValues[z.id]
+        }
+        nextValues[rootBodyZone.id] = wrapValue(
+          combinedText,
+          valueFont(updatedValues[rootBodyZone.id]) || fontOverride,
+        )
+
+        const contSet = new Set(contIndices)
+        const nextPages = pages
+          .map((p, idx) => (idx === rootIdx ? restoredRoot : p))
+          .filter((_, idx) => !contSet.has(idx))
+
+        return {
+          pages: nextPages,
+          values: nextValues,
+          lastPageIndex: rootIdx,
+        }
+      }
+
+      // Case B: The user cleared all text on a continuation page -> drop that empty page
+      // and move any footer elements on it back to the previous page in the chain.
+      if (pages[pageIdx].continuationOf === rootId && !text.trim()) {
+        const curPage = pages[pageIdx]
+        const curFooter = (curPage.elements || []).filter(
+          (item) => item._movedFromPage === rootId,
+        )
+        const prevIdx = pageIdx - 1
+        const prevPage = pages[prevIdx]
+        const prevBody = (prevPage.elements || []).find(
+          (item) =>
+            item.kind === 'zone' &&
+            (item.id === prevPage.contZoneId || item.id === rootBodyZone.id),
+        )
+
+        const footerTopY =
+          curFooter.length > 0
+            ? Math.min(...curFooter.map((f) => f.y))
+            : 1030
+
+        const updatedPrevPage =
+          curFooter.length > 0
+            ? {
+                ...prevPage,
+                elements: [
+                  ...prevPage.elements.map((item) =>
+                    prevBody && item.id === prevBody.id
+                      ? {
+                          ...item,
+                          h: Math.min(
+                            item.h,
+                            Math.max(BODY_MIN_HEIGHT, footerTopY - item.y - 18),
+                          ),
+                        }
+                      : item,
+                  ),
+                  ...curFooter.map((f) =>
+                    prevIdx === rootIdx ? stripMovedMeta(f) : structuredClone(f),
+                  ),
+                ],
+              }
+            : prevPage
+
+        const nextValues = { ...updatedValues }
+        delete nextValues[el.id]
+
+        const nextPages = pages
+          .map((p, idx) => (idx === prevIdx ? updatedPrevPage : p))
+          .filter((_, idx) => idx !== pageIdx)
+
+        return {
+          pages: nextPages,
+          values: nextValues,
+          lastPageIndex: prevIdx,
+        }
+      }
+    }
+  }
+
+  // --- 2. Expand onto continuation page(s) when text overflows legibility ---
+  if (!text || text.length < 40) return null
   if (measureHeight(text, el, minSize, effectiveFont) <= el.h) {
     return null
   }
 
   const sourcePage = pages[pageIdx]
+  const rootId = sourcePage.continuationOf || sourcePage.id
   const bodyBottom = el.y + el.h
 
-  // Elements below the body zone (typically Qualité + Signature) will move to
-  // the bottom of the final continuation page.
+  // Elements below the body zone (typically Qualité + Signature) move to the
+  // bottom of the final continuation page.
   const footerEls = (sourcePage.elements || []).filter(
     (other) => other.id !== el.id && other.y >= bodyBottom - 12,
   )
   const footerIds = new Set(footerEls.map((f) => f.id))
+  const taggedFooterEls = footerEls.map((f) => ({
+    ...structuredClone(f),
+    _movedFromPage: f._movedFromPage || rootId,
+  }))
 
   // Top emblem / logo (if any) is repeated cleanly at the top of continuation pages.
   const topLogos = (sourcePage.elements || []).filter(
     (other) => other.kind === 'image' && other.y < 100 && other.h <= 140,
   )
 
-  // Once the footer moves off the source page, the source body zone can use
-  // the freed vertical space down to the bottom margin.
   const maxFooterY =
     footerEls.length > 0
       ? Math.max(...footerEls.map((f) => f.y + f.h))
@@ -158,9 +322,6 @@ export function reflowOverflowIfNeeded(pages, values, elId, rawValue) {
     effectiveFont,
   )
 
-  // If moving the footer freed enough space that everything now fits on the
-  // first page at readable size, we still need the footer on a continuation
-  // page only if `rest` is non-empty — otherwise keep it simple and don't split.
   if (!firstSplit.rest) {
     return null
   }
@@ -170,24 +331,22 @@ export function reflowOverflowIfNeeded(pages, values, elId, rawValue) {
     [el.id]: wrapValue(firstSplit.fit, fontOverride),
   }
 
-  // Update the source page: remove footer elements and expand body zone height.
   const updatedSourcePage = {
     ...sourcePage,
     elements: sourcePage.elements
       .filter((other) => !footerIds.has(other.id))
       .map((other) =>
-        other.id === el.id ? { ...other, h: expandedFirstH } : other,
+        other.id === el.id
+          ? { ...other, _origH: other._origH || other.h, h: expandedFirstH }
+          : other,
       ),
   }
 
-  // Build 1..N continuation pages for the remaining text.
   const contPages = []
   let remaining = firstSplit.rest
   const contTopY = topLogos.length > 0 ? 142 : 78
   const footerTopY =
-    footerEls.length > 0
-      ? Math.min(...footerEls.map((f) => f.y))
-      : 1030
+    footerEls.length > 0 ? Math.min(...footerEls.map((f) => f.y)) : 1030
   const contHWithFooter = Math.max(400, footerTopY - contTopY - 18)
   const contHFull = Math.max(contHWithFooter, maxFooterY - contTopY)
 
@@ -205,17 +364,19 @@ export function reflowOverflowIfNeeded(pages, values, elId, rawValue) {
 
     if (fitsWithFooter) {
       const contZone = {
-        ...el,
+        ...stripOrigHeight(el),
         id: contZoneId,
-        label: `${el.label || 'Suite'} (suite)`,
+        label: `${(el.label || 'Suite').replace(/\s*\(suite\)$/i, '')} (suite)`,
         y: contTopY,
         h: contHWithFooter,
       }
       nextValues[contZoneId] = wrapValue(remaining, fontOverride)
       contPages.push({
         id: `p-cont-${uid()}`,
+        continuationOf: rootId,
+        contZoneId,
         background: sourcePage.background,
-        elements: [...contLogos, contZone, ...footerEls.map((f) => structuredClone(f))],
+        elements: [...contLogos, contZone, ...taggedFooterEls.map((f) => structuredClone(f))],
       })
       remaining = ''
     } else {
@@ -227,31 +388,32 @@ export function reflowOverflowIfNeeded(pages, values, elId, rawValue) {
         effectiveFont,
       )
       const contZone = {
-        ...el,
+        ...stripOrigHeight(el),
         id: contZoneId,
-        label: `${el.label || 'Suite'} (suite)`,
+        label: `${(el.label || 'Suite').replace(/\s*\(suite\)$/i, '')} (suite)`,
         y: contTopY,
         h: contHFull,
       }
       nextValues[contZoneId] = wrapValue(chunk.fit, fontOverride)
       contPages.push({
         id: `p-cont-${uid()}`,
+        continuationOf: rootId,
+        contZoneId,
         background: sourcePage.background,
         elements: [...contLogos, contZone],
       })
       remaining = chunk.rest
-      if (!remaining && footerEls.length > 0) {
-        // Text filled the full page with no room left for the footer -> add
-        // a clean page carrying the moved footer at the bottom.
+      if (!remaining && taggedFooterEls.length > 0) {
         contPages.push({
           id: `p-cont-${uid()}`,
+          continuationOf: rootId,
           background: sourcePage.background,
           elements: [
             ...topLogos.map((logo) => ({
               ...structuredClone(logo),
               id: `i-cont-${uid()}`,
             })),
-            ...footerEls.map((f) => structuredClone(f)),
+            ...taggedFooterEls.map((f) => structuredClone(f)),
           ],
         })
       }
