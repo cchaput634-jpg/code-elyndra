@@ -4,6 +4,7 @@ import Canvas from './components/Canvas.jsx'
 import DesignSidebar from './components/DesignSidebar.jsx'
 import FillSidebar from './components/FillSidebar.jsx'
 import Library from './components/Library.jsx'
+import ProcureurView from './procureur/ProcureurView.jsx'
 import { pageSize, DEFAULT_BG } from './lib/constants.js'
 import { canvasToExport, triggerBlobDownload } from '../utils/convert.js'
 import './preset.css'
@@ -52,6 +53,7 @@ export default function PresetView() {
   const [exporting, setExporting] = useState(false)
   const [folders, setFolders] = useState([])
   const [zoom, setZoom] = useState(DEFAULT_ZOOM)
+  const [procureurEditing, setProcureurEditing] = useState(false)
   const canvasRef = useRef(null)
   const stageRef = useRef(null)
 
@@ -263,13 +265,19 @@ export default function PresetView() {
         >
           Bibliothèque
         </button>
-        {view !== 'library' ? (
+        <button
+          className={`sub-tab ${view === 'procureur' ? 'active' : ''}`}
+          onClick={() => setView('procureur')}
+        >
+          Procureur
+        </button>
+        {view === 'design' || view === 'fill' ? (
           <span className="sub-crumb">
             {view === 'design' ? 'Édition' : 'Remplissage'} · {doc.name}
           </span>
         ) : null}
         {busy ? <span className="busy">Synchronisation…</span> : null}
-        {view === 'fill' ? (
+        {view === 'fill' || (view === 'procureur' && procureurEditing) ? (
           <div className="zoom-controls" title="Zoom (Ctrl + molette sur le document)">
             <button
               type="button"
@@ -320,6 +328,14 @@ export default function PresetView() {
           onDeletePreset={handleDeletePreset}
           onOpenInstance={openInstance}
           onDeleteInstance={handleDeleteInstance}
+        />
+      ) : view === 'procureur' ? (
+        <ProcureurView
+          zoom={zoom}
+          setZoom={setZoom}
+          clampZoom={clampZoom}
+          onBusyChange={setBusy}
+          onEditingChange={setProcureurEditing}
         />
       ) : (
         <div className="editor">

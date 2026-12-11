@@ -706,3 +706,339 @@
   margin-top: 4px;
 }
 .preset-root .font-extras .font-chip { font-size: 16px; min-height: 32px; }
+
+/* ---- Procureur multi-page dossier ---- */
+
+.preset-root .proc-stage {
+  align-items: flex-start;
+}
+
+.preset-root .proc-pages-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin: 0 auto;
+  padding-bottom: 24px;
+}
+
+.preset-root .proc-page-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.preset-root .proc-page-badge {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-text-mute);
+}
+
+.preset-root .proc-page {
+  box-sizing: border-box;
+  color: #1a1206;
+  font-family: 'EB Garamond', Georgia, serif;
+}
+
+.preset-root .proc-page-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Cover page */
+
+.preset-root .proc-cover {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  font-size: 16.5px;
+  line-height: 1.42;
+  color: #1a1206;
+}
+
+.preset-root .proc-cover-head {
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.preset-root .proc-cover-title {
+  font-family: 'Cinzel', 'Cormorant Garamond', serif;
+  font-size: 1.65em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #140e05;
+}
+
+.preset-root .proc-cover-suspect {
+  font-family: 'Cinzel', 'Cormorant Garamond', serif;
+  font-size: 1.3em;
+  font-weight: 600;
+  margin-top: 2px;
+  color: #1a1206;
+}
+
+.preset-root .proc-rule {
+  border: none;
+  border-top: 1.5px dashed rgba(45, 32, 12, 0.55);
+  margin: 12px 0;
+}
+
+.preset-root .proc-block {
+  margin: 2px 0;
+}
+
+.preset-root .proc-label {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  margin-bottom: 4px;
+}
+
+.preset-root .proc-inline-row .proc-label {
+  display: inline;
+  margin-bottom: 0;
+}
+
+.preset-root .proc-value {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.preset-root .proc-opening {
+  margin-top: 16px;
+}
+
+.preset-root .proc-opening-text {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  margin-bottom: 10px;
+}
+
+.preset-root .proc-charges-list {
+  list-style: none;
+  padding-left: 16px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* Piece pages */
+
+.preset-root .proc-piece {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  color: #1a1206;
+}
+
+.preset-root .proc-piece-head {
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.preset-root .proc-piece-num {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 24px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  margin-bottom: 6px;
+}
+
+.preset-root .proc-piece-sub {
+  font-size: 17px;
+  font-weight: 600;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.preset-root .proc-piece-body {
+  font-size: 18px;
+  line-height: 1.42;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  text-align: justify;
+}
+
+.preset-root .proc-piece-figure {
+  margin: 14px auto 0;
+  text-align: center;
+  max-width: 100%;
+}
+
+.preset-root .proc-piece-figure img {
+  max-width: 100%;
+  object-fit: contain;
+  border: 1px solid rgba(45, 32, 12, 0.35);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.preset-root .proc-piece-figure figcaption {
+  margin-top: 6px;
+  font-size: 14px;
+  font-style: italic;
+  color: #3a2a14;
+}
+
+/* Signature block at the bottom-right of the last page */
+
+.preset-root .proc-signature {
+  margin-top: auto;
+  padding-top: 18px;
+  align-self: flex-end;
+  text-align: right;
+  max-width: 75%;
+}
+
+.preset-root .proc-sig-title {
+  font-style: italic;
+  font-weight: 700;
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+
+.preset-root .proc-sig-hand {
+  font-size: 36px;
+  line-height: 1.15;
+  color: #140e05;
+}
+
+/* Sidebar extras for Procureur */
+
+.preset-root .proc-sidebar {
+  max-height: calc(100vh - 32px);
+}
+
+.preset-root .proc-article-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 150px;
+  overflow-y: auto;
+  border: 1px solid var(--p-panel-br);
+  border-radius: 3px;
+  padding: 4px;
+  background: rgba(10, 10, 18, 0.45);
+}
+
+.preset-root .proc-article-item {
+  text-align: left;
+  background: transparent;
+  color: var(--p-text);
+  border: 1px solid transparent;
+  border-radius: 2px;
+  padding: 5px 7px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.preset-root .proc-article-item:hover:not(:disabled) {
+  border-color: var(--p-accent);
+  background: rgba(198, 151, 72, 0.12);
+}
+
+.preset-root .proc-article-item.on {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.preset-root .proc-custom-input {
+  flex: 1;
+  min-width: 0;
+  background: var(--p-input-bg);
+  color: var(--p-text);
+  border: 1px solid var(--p-panel-br);
+  padding: 8px 10px;
+  border-radius: 3px;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.preset-root .proc-custom-input:focus {
+  border-color: var(--p-accent);
+}
+
+.preset-root .proc-selected-charges {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.preset-root .proc-selected-charges li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  background: rgba(198, 151, 72, 0.1);
+  border: 1px solid rgba(198, 151, 72, 0.3);
+  border-radius: 3px;
+  font-size: 12px;
+}
+
+.preset-root .proc-remove-x {
+  background: none;
+  border: none;
+  color: var(--p-danger);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 2px;
+}
+
+.preset-root .proc-piece-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--p-panel-br);
+  border-radius: 4px;
+  background: rgba(10, 10, 18, 0.35);
+}
+
+.preset-root .proc-piece-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--p-accent-soft);
+  font-size: 13px;
+}
+
+.preset-root .proc-mini-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: transparent;
+  color: var(--p-text-mute);
+  border: 1px solid var(--p-panel-br);
+  border-radius: 2px;
+  cursor: pointer;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.preset-root .proc-mini-btn:hover:not(:disabled) {
+  border-color: var(--p-accent);
+  color: var(--p-accent-soft);
+}
+
+.preset-root .proc-mini-btn.danger {
+  color: var(--p-danger);
+  border-color: rgba(192, 80, 80, 0.4);
+}
+
+.preset-root .proc-mini-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
