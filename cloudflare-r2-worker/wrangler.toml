@@ -1,0 +1,7 @@
+name = "elyndra-r2-storage"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+[[r2_buckets]]
+binding = "ELYNDRA_BUCKET"
+bucket_name = "elyndra"

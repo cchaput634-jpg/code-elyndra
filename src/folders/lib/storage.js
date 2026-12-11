@@ -1,4 +1,5 @@
-import { supabase, STORAGE_BUCKET } from '../../lib/supabase.js'
+import { supabase } from '../../lib/supabase.js'
+import { deleteFiles, getFileUrl, uploadFile } from '../../lib/fileStorage.js'
 
 export function uid() {
   return Math.random().toString(36).slice(2, 10)
@@ -61,9 +62,7 @@ function mapFolderRow(r) {
 }
 
 function mapDocRow(r) {
-  const publicUrl = r.storage_path
-    ? supabase.storage.from(STORAGE_BUCKET).getPublicUrl(r.storage_path).data.publicUrl
-    : null
+  const publicUrl = getFileUrl(r.storage_path)
   return {
     id: r.id,
     folderId: r.folder_id,
@@ -132,7 +131,7 @@ export async function deleteFolderRecursive(id) {
     .in('folder_id', ids)
   const paths = (docs || []).map((d) => d.storage_path).filter(Boolean)
   if (paths.length) {
-    await supabase.storage.from(STORAGE_BUCKET).remove(paths)
+    await deleteFiles(paths)
   }
   await supabase.from('folders').delete().in('id', ids)
 }
@@ -152,11 +151,10 @@ export async function addDocument({ folderId, name, mime, src, size }) {
   const id = uid()
   const safeName = name.replace(/[^a-zA-Z0-9._-]/g, '_')
   const path = `docs/${id}-${safeName}`
-  const { error: upErr } = await supabase.storage.from(STORAGE_BUCKET).upload(path, blob, {
-    contentType: mime || 'application/octet-stream',
-    upsert: false,
-  })
-  if (upErr) {
+  let storedPath
+  try {
+    storedPath = await uploadFile(path, blob, mime || 'application/octet-stream')
+  } catch (upErr) {
     console.error('addDocument upload', upErr)
     return null
   }
@@ -166,12 +164,12 @@ export async function addDocument({ folderId, name, mime, src, size }) {
     name,
     mime,
     size: size || blob.size,
-    storage_path: path,
+    storage_path: storedPath,
   }
   const { data, error } = await supabase.from('documents').insert(row).select().single()
   if (error) {
     console.error('addDocument insert', error)
-    await supabase.storage.from(STORAGE_BUCKET).remove([path])
+    await deleteFiles([storedPath])
     return null
   }
   return mapDocRow(data)
@@ -192,7 +190,7 @@ export async function deleteDocument(id) {
     .eq('id', id)
     .single()
   if (row?.storage_path) {
-    await supabase.storage.from(STORAGE_BUCKET).remove([row.storage_path])
+    await deleteFiles([row.storage_path])
   }
   await supabase.from('documents').delete().eq('id', id)
 }
