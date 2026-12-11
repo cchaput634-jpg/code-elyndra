@@ -1,0 +1,507 @@
+/* Scoped under .treasury-root — matches the dark blue & gold Elyndra palette. */
+
+.treasury-root {
+  --t-br: rgba(200, 200, 230, 0.18);
+  --t-accent: #c69748;
+  --t-accent-soft: #e7c577;
+  --t-text: #ede6d4;
+  --t-mute: #a8a39a;
+  --t-input: #141420;
+  --t-expense: #f28b82;
+  --t-income: #81c995;
+
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  color: var(--t-text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+.treasury-root .treasury-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--stage-bg-2);
+  border: 1px solid rgba(201, 165, 95, 0.35);
+  border-radius: 4px;
+}
+
+.treasury-root .week-nav,
+.treasury-root .treasury-bar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.treasury-root .week-label {
+  font-family: 'Cinzel', serif;
+  font-size: 14px;
+  color: var(--t-accent-soft);
+  padding: 0 6px;
+  min-width: 210px;
+  text-align: center;
+}
+
+.treasury-root .t-btn {
+  background: transparent;
+  color: var(--t-text);
+  border: 1px solid var(--t-br);
+  padding: 6px 12px;
+  border-radius: 3px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+
+.treasury-root .t-btn:hover:not(:disabled) {
+  border-color: var(--t-accent);
+  color: var(--t-accent-soft);
+}
+
+.treasury-root .t-btn.on {
+  border-color: var(--t-accent);
+  background: rgba(198, 151, 72, 0.16);
+  color: var(--t-accent-soft);
+}
+
+.treasury-root .t-btn.primary {
+  background: linear-gradient(180deg, var(--t-accent-soft), var(--t-accent));
+  color: #1a1a24;
+  border-color: var(--t-accent);
+  font-weight: 600;
+}
+
+.treasury-root .t-btn.primary:hover:not(:disabled) {
+  color: #1a1a24;
+  filter: brightness(1.06);
+}
+
+.treasury-root .t-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.treasury-root .t-link {
+  background: none;
+  border: none;
+  color: var(--t-accent-soft);
+  text-decoration: underline;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.treasury-root .t-subtle {
+  color: var(--t-mute);
+  font-size: 12px;
+  margin: 0;
+}
+
+/* KPI summary cards */
+
+.treasury-root .treasury-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.treasury-root .kpi-card {
+  padding: 14px 16px;
+  background: var(--stage-bg-2);
+  border: 1px solid rgba(201, 165, 95, 0.3);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.treasury-root .kpi-label {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--t-mute);
+}
+
+.treasury-root .kpi-val {
+  font-family: 'Cinzel', serif;
+  font-size: 22px;
+  color: var(--t-accent-soft);
+}
+
+.treasury-root .kpi-expense .kpi-val { color: var(--t-expense); }
+.treasury-root .kpi-income .kpi-val { color: var(--t-income); }
+
+/* Main 2-column layout */
+
+.treasury-root .treasury-grid {
+  display: grid;
+  grid-template-columns: minmax(310px, 420px) 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .treasury-root .treasury-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.treasury-root .treasury-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.treasury-root .t-panel {
+  background: var(--stage-bg-2);
+  border: 1px solid rgba(201, 165, 95, 0.35);
+  border-radius: 4px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.treasury-root .t-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.treasury-root .t-panel-head h3 {
+  margin: 0;
+  font-family: 'Cinzel', serif;
+  font-weight: 500;
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--t-accent-soft);
+}
+
+/* Expense presets */
+
+.treasury-root .preset-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.treasury-root .preset-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 9px 11px;
+  background: var(--t-input);
+  color: var(--t-text);
+  border: 1px solid var(--t-br);
+  border-radius: 4px;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.treasury-root .preset-chip:hover {
+  border-color: var(--t-accent);
+  background: rgba(198, 151, 72, 0.1);
+}
+
+.treasury-root .preset-chip.on {
+  border-color: var(--t-accent);
+  background: rgba(198, 151, 72, 0.2);
+  box-shadow: 0 0 0 1px var(--t-accent);
+}
+
+.treasury-root .preset-chip-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.treasury-root .preset-chip-price {
+  font-size: 12px;
+  color: var(--t-accent-soft);
+}
+
+.treasury-root .preset-chip.is-income .preset-chip-price {
+  color: var(--t-income);
+}
+
+.treasury-root .preset-manager {
+  border-top: 1px solid var(--t-br);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.treasury-root .preset-form,
+.treasury-root .entry-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.treasury-root .t-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.treasury-root .t-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.treasury-root .t-field.grow { flex: 1; min-width: 0; }
+
+.treasury-root .t-field > span {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--t-mute);
+}
+
+.treasury-root input,
+.treasury-root select {
+  width: 100%;
+  background: var(--t-input);
+  color: var(--t-text);
+  border: 1px solid var(--t-br);
+  padding: 8px 10px;
+  border-radius: 3px;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.treasury-root input:focus,
+.treasury-root select:focus {
+  border-color: var(--t-accent);
+}
+
+.treasury-root .preset-manage-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.treasury-root .preset-manage-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  background: rgba(10, 12, 24, 0.45);
+  border: 1px solid var(--t-br);
+  border-radius: 3px;
+  font-size: 12px;
+}
+
+.treasury-root .preset-manage-list em {
+  color: var(--t-mute);
+  font-style: normal;
+}
+
+/* Type toggle */
+
+.treasury-root .t-type-toggle {
+  display: flex;
+  gap: 6px;
+}
+
+.treasury-root .t-type-btn {
+  flex: 1;
+  padding: 7px 10px;
+  background: var(--t-input);
+  color: var(--t-mute);
+  border: 1px solid var(--t-br);
+  border-radius: 3px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.treasury-root .t-type-btn.on.expense {
+  border-color: rgba(242, 139, 130, 0.65);
+  background: rgba(242, 139, 130, 0.14);
+  color: var(--t-expense);
+}
+
+.treasury-root .t-type-btn.on.income {
+  border-color: rgba(129, 201, 149, 0.65);
+  background: rgba(129, 201, 149, 0.14);
+  color: var(--t-income);
+}
+
+.treasury-root .entry-submit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.treasury-root .entry-total-preview {
+  font-size: 14px;
+  color: var(--t-mute);
+}
+
+.treasury-root .entry-total-preview strong {
+  color: var(--t-accent-soft);
+  font-size: 16px;
+}
+
+/* Entries table */
+
+.treasury-root .t-table-wrap {
+  overflow-x: auto;
+}
+
+.treasury-root .t-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.treasury-root .t-table th {
+  text-align: left;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--t-mute);
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--t-br);
+}
+
+.treasury-root .t-table td {
+  padding: 8px;
+  border-bottom: 1px solid rgba(200, 200, 230, 0.08);
+  vertical-align: middle;
+}
+
+.treasury-root .t-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.treasury-root .t-date {
+  white-space: nowrap;
+  color: var(--t-mute);
+  font-size: 12px;
+}
+
+.treasury-root .t-name { font-weight: 600; }
+
+.treasury-root .t-note {
+  font-size: 11px;
+  color: var(--t-mute);
+  font-style: italic;
+}
+
+.treasury-root .t-detail {
+  color: var(--t-mute);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.treasury-root .t-amount {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.treasury-root .t-amount.expense,
+.treasury-root .ws-totals .expense { color: var(--t-expense); }
+
+.treasury-root .t-amount.income,
+.treasury-root .ws-totals .income { color: var(--t-income); }
+
+.treasury-root .t-act {
+  width: 28px;
+  text-align: right;
+}
+
+.treasury-root .t-del-x {
+  background: none;
+  border: none;
+  color: #d06565;
+  cursor: pointer;
+  font-size: 17px;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.treasury-root .t-del-x:hover {
+  background: rgba(192, 80, 80, 0.2);
+  color: #fff;
+}
+
+.treasury-root .t-empty {
+  color: var(--t-mute);
+  font-style: italic;
+  font-size: 13px;
+  padding: 16px 4px;
+  margin: 0;
+}
+
+/* Weekly recap list */
+
+.treasury-root .week-summary-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.treasury-root .week-summary-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  background: rgba(10, 12, 24, 0.45);
+  color: var(--t-text);
+  border: 1px solid var(--t-br);
+  border-radius: 3px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+
+.treasury-root .week-summary-item:hover {
+  border-color: var(--t-accent);
+}
+
+.treasury-root .week-summary-item.on {
+  border-color: var(--t-accent);
+  background: rgba(198, 151, 72, 0.16);
+}
+
+.treasury-root .ws-range em {
+  color: var(--t-mute);
+  font-style: normal;
+  font-size: 12px;
+}
+
+.treasury-root .ws-totals {
+  display: flex;
+  gap: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

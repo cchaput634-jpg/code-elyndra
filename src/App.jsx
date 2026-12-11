@@ -4,6 +4,7 @@ import SearchView from './components/SearchView.jsx'
 import PresetView from './preset/PresetView.jsx'
 import FoldersView from './folders/FoldersView.jsx'
 import NotesView from './notes/NotesView.jsx'
+import TreasuryView from './treasury/TreasuryView.jsx'
 import { UiProvider } from './components/ToastContext.jsx'
 
 const TABS = [
@@ -11,6 +12,7 @@ const TABS = [
   { id: 'search', icon: '🔎', label: 'Recherche' },
   { id: 'preset', icon: '📜', label: 'Documents' },
   { id: 'folders', icon: '📁', label: 'Dossiers' },
+  { id: 'treasury', icon: '🪙', label: 'Trésorerie' },
   { id: 'notes', icon: '📌', label: 'Post-it' },
 ]
 
@@ -51,6 +53,8 @@ export default function App() {
             <PresetView />
           ) : tab === 'folders' ? (
             <FoldersView />
+          ) : tab === 'treasury' ? (
+            <TreasuryView />
           ) : (
             <NotesView />
           )}
