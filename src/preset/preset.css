@@ -797,3 +797,76 @@
 .preset-root .page-btn.danger:hover {
   background: rgba(192, 80, 80, 0.12);
 }
+
+/* ---- Code pénal charges picker inside FillSidebar ---- */
+
+.preset-root .charges-picker-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.preset-root .charges-picker-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--p-panel-br);
+  border-radius: 3px;
+  background: rgba(10, 10, 18, 0.55);
+}
+
+.preset-root .charges-search {
+  background: var(--p-input-bg);
+  color: var(--p-text);
+  border: 1px solid var(--p-panel-br);
+  padding: 6px 8px;
+  border-radius: 3px;
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.preset-root .charges-search:focus {
+  border-color: var(--p-accent);
+}
+
+.preset-root .charges-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.preset-root .charges-item {
+  text-align: left;
+  background: transparent;
+  color: var(--p-text);
+  border: 1px solid transparent;
+  border-radius: 2px;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.preset-root .charges-item:hover {
+  border-color: var(--p-accent);
+  background: rgba(198, 151, 72, 0.14);
+}
+
+.preset-root .charges-item.on {
+  border-color: rgba(198, 151, 72, 0.35);
+  background: rgba(198, 151, 72, 0.08);
+  color: var(--p-accent-soft);
+}
+
+.preset-root .charges-empty {
+  color: var(--p-text-mute);
+  font-size: 12px;
+  font-style: italic;
+  padding: 6px;
+  text-align: center;
+}

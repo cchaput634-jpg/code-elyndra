@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { FONTS } from '../lib/constants.js'
+import { SECTIONS } from '../../data/articles.js'
+import { normalize } from '../../utils/normalize.js'
 import {
   SIGNATURE_FONTS,
   EXTRA_SIGNATURE_FONTS,
@@ -11,6 +13,71 @@ import {
 } from '../lib/presets.js'
 import { pathTo } from '../../folders/lib/storage.js'
 import { EXPORT_FORMATS, formatMeta } from '../../utils/convert.js'
+
+const ALL_ARTICLES = SECTIONS.flatMap((sec) =>
+  sec.articles.map((a) => ({
+    ...a,
+    sectionTitle: sec.title,
+    searchKey: normalize(`${a.code} ${a.titre} ${a.description || ''} ${sec.title}`),
+  })),
+)
+
+function ChargesPicker({ text, onAppend }) {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+
+  const filtered = useMemo(() => {
+    const q = normalize(query.trim())
+    if (!q) return ALL_ARTICLES
+    return ALL_ARTICLES.filter((a) => a.searchKey.includes(q))
+  }, [query])
+
+  return (
+    <div className="charges-picker-wrap">
+      <button
+        type="button"
+        className="link"
+        onClick={() => setOpen((v) => !v)}
+      >
+        {open
+          ? 'Masquer le Code pénal'
+          : `+ Piocher dans le Code pénal (${ALL_ARTICLES.length} articles)`}
+      </button>
+      {open ? (
+        <div className="charges-picker-box">
+          <input
+            type="text"
+            className="charges-search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Filtrer par code (ex. D01, P03) ou mot-clé…"
+          />
+          <div className="charges-list">
+            {filtered.length === 0 ? (
+              <div className="charges-empty">Aucun article trouvé.</div>
+            ) : (
+              filtered.map((a) => {
+                const line = `- ${a.code} : ${a.titre}`
+                const already = text.includes(a.code)
+                return (
+                  <button
+                    key={a.code}
+                    type="button"
+                    className={`charges-item ${already ? 'on' : ''}`}
+                    onClick={() => onAppend(line)}
+                    title={`${a.sectionTitle} — ${a.description || ''}`}
+                  >
+                    <strong>{a.code}</strong> — {a.titre}
+                  </button>
+                )
+              })
+            )}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+}
 
 function SignatureFontPicker({ currentFont, onPick }) {
   const [expanded, setExpanded] = useState(false)
@@ -139,10 +206,21 @@ export default function FillSidebar({
             const text = valueText(current)
             const currentFont = valueFont(current) || z.font
             const isSignature = ALL_SIGNATURE_FONTS.includes(z.font)
+            const normLabel = normalize(z.label || '')
+            const isChargesZone =
+              normLabel.includes('accusation') ||
+              normLabel.includes('chef') ||
+              normLabel.includes('infraction')
 
             const setText = (newText) => {
               const font = valueFont(current)
               onFill(z.id, font ? { text: newText, font } : newText)
+            }
+
+            const appendChargeLine = (line) => {
+              const trimmed = text.trimEnd()
+              const next = trimmed ? `${trimmed}\n${line}` : line
+              setText(next)
             }
 
             const setFont = (newFont) => {
@@ -217,10 +295,13 @@ export default function FillSidebar({
                 ) : (
                   <>
                     <textarea
-                      rows={2}
+                      rows={isChargesZone ? 4 : 2}
                       value={text}
                       onChange={(e) => setText(e.target.value)}
                     />
+                    {isChargesZone ? (
+                      <ChargesPicker text={text} onAppend={appendChargeLine} />
+                    ) : null}
                     {isSignature ? (
                       <SignatureFontPicker currentFont={currentFont} onPick={setFont} />
                     ) : null}
