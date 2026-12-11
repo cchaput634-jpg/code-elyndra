@@ -23,6 +23,7 @@ import {
   uid,
 } from './lib/presets.js'
 import { addDocument, listFolders } from '../folders/lib/storage.js'
+import { useUi } from '../components/ToastContext.jsx'
 
 function emptyPage(background = DEFAULT_BG) {
   return {
@@ -55,6 +56,7 @@ function clampZoom(z) {
 }
 
 export default function PresetView() {
+  const { toast, confirm: askConfirm } = useUi()
   // 'library' | 'procureur' | 'design' | 'fill'
   const [view, setView] = useState('library')
   const [section, setSection] = useState('general') // 'general' | 'procureur'
@@ -62,6 +64,7 @@ export default function PresetView() {
   const [pageIndex, setPageIndex] = useState(0)
   const [selectedId, setSelectedId] = useState(null)
   const [values, setValues] = useState({})
+  const [dirty, setDirty] = useState(false)
   const [presets, setPresets] = useState([])
   const [instances, setInstances] = useState([])
   const [instanceName, setInstanceName] = useState('')
@@ -136,6 +139,7 @@ export default function PresetView() {
       background: nextPages[0]?.background ?? null,
       elements: nextPages[0]?.elements || [],
     })
+    setDirty(true)
   }
 
   const patchElementOnPage = (targetPageIdx, id, patch) => {
@@ -153,6 +157,7 @@ export default function PresetView() {
       background: nextPages[0]?.background ?? null,
       elements: nextPages[0]?.elements || [],
     })
+    setDirty(true)
   }
 
   const addElementOnPage = (targetPageIdx, partial) => {
@@ -168,6 +173,7 @@ export default function PresetView() {
     })
     setPageIndex(targetPageIdx)
     setSelectedId(el.id)
+    setDirty(true)
   }
 
   const jumpToPage = (idx) => {
@@ -177,6 +183,7 @@ export default function PresetView() {
   }
 
   const handleFillValue = (elId, newVal) => {
+    setDirty(true)
     const reflow = reflowOverflowIfNeeded(pages, values, elId, newVal)
     if (reflow) {
       setDoc({
@@ -260,9 +267,15 @@ export default function PresetView() {
     }, 50)
   }
 
-  const handleDeletePageAt = (targetIdx) => {
+  const handleDeletePageAt = async (targetIdx) => {
     if (pages.length <= 1) return
-    if (!confirm(`Supprimer la page ${targetIdx + 1} ?`)) return
+    const ok = await askConfirm({
+      title: 'Supprimer la page',
+      message: `Supprimer la page ${targetIdx + 1} ?`,
+      confirmLabel: 'Supprimer',
+      danger: true,
+    })
+    if (!ok) return
     const nextPages = pages.filter((_, idx) => idx !== targetIdx)
     setDoc({
       ...doc,
@@ -275,6 +288,22 @@ export default function PresetView() {
       return Math.min(cur, nextPages.length - 1)
     })
     setSelectedId(null)
+    setDirty(true)
+  }
+
+  const leaveEditorTo = async (targetView, targetSection) => {
+    if ((view === 'design' || view === 'fill') && dirty) {
+      const ok = await askConfirm({
+        title: 'Modifications non enregistrées',
+        message: 'Vous avez des modifications non enregistrées. Quitter sans enregistrer ?',
+        confirmLabel: 'Quitter',
+        danger: true,
+      })
+      if (!ok) return
+    }
+    setDirty(false)
+    if (targetSection) setSection(targetSection)
+    setView(targetView)
   }
 
   const openNewPreset = (scope) => {
@@ -282,6 +311,7 @@ export default function PresetView() {
     setDoc(emptyDoc(scope))
     setPageIndex(0)
     setSelectedId(null)
+    setDirty(false)
     setView('design')
   }
 
@@ -296,6 +326,7 @@ export default function PresetView() {
     setDoc(cloned)
     setPageIndex(0)
     setSelectedId(null)
+    setDirty(false)
     setView('design')
   }
 
@@ -313,6 +344,7 @@ export default function PresetView() {
     setInstanceName('')
     setCurrentInstanceId(null)
     setZoom(DEFAULT_ZOOM)
+    setDirty(false)
     setView('fill')
   }
 
@@ -323,7 +355,7 @@ export default function PresetView() {
     const p = await getPreset(inst.presetId)
     setBusy(false)
     if (!p) {
-      alert('Preset parent introuvable.')
+      toast.error('Preset parent introuvable.')
       return
     }
     const rawValues = { ...(inst.values || {}) }
@@ -342,6 +374,7 @@ export default function PresetView() {
     setInstanceName(inst.name || '')
     setCurrentInstanceId(inst.id)
     setZoom(DEFAULT_ZOOM)
+    setDirty(false)
     setView('fill')
   }
 
@@ -350,11 +383,13 @@ export default function PresetView() {
     await savePreset({ ...doc, scope: doc.scope || section, updatedAt: Date.now() })
     await refreshLists()
     setBusy(false)
-    alert(`Preset "${doc.name}" enregistré.`)
+    setDirty(false)
+    toast.success(`Preset « ${doc.name} » enregistré.`)
   }
 
   const handleExportPreset = () => {
     exportJSON(doc, `${(doc.name || 'preset').replace(/\s+/g, '-')}.json`)
+    toast.info('Preset exporté en JSON.')
   }
 
   const handleSaveInstance = async () => {
@@ -375,8 +410,23 @@ export default function PresetView() {
     setCurrentInstanceId(inst.id)
     await refreshLists()
     setBusy(false)
-    alert(`Instance "${name}" enregistrée.`)
+    setDirty(false)
+    toast.success(`Instance « ${name} » enregistrée.`)
   }
+
+  // Ctrl+S / Cmd+S shortcut to save current preset or instance.
+  useEffect(() => {
+    if (view !== 'design' && view !== 'fill') return
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault()
+        if (view === 'design') handleSavePreset()
+        else handleSaveInstance()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  })
 
   const waitForPaint = () =>
     new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
@@ -479,33 +529,47 @@ export default function PresetView() {
           size: f.size,
         })
       }
-      alert(
+      toast.success(
         files.length > 1
           ? `${files.length} pages enregistrées dans le dossier.`
           : 'Document enregistré dans le dossier.',
       )
     } catch (e) {
       console.error(e)
-      alert("Échec de l'enregistrement dans le dossier.")
+      toast.error("Échec de l'enregistrement dans le dossier.")
     } finally {
       setBusy(false)
     }
   }
 
   const handleDeletePreset = async (id) => {
-    if (!confirm('Supprimer ce preset ?')) return
+    const ok = await askConfirm({
+      title: 'Supprimer le preset',
+      message: 'Supprimer définitivement ce preset ?',
+      confirmLabel: 'Supprimer',
+      danger: true,
+    })
+    if (!ok) return
     setBusy(true)
     await deletePreset(id)
     await refreshLists()
     setBusy(false)
+    toast.info('Preset supprimé.')
   }
 
   const handleDeleteInstance = async (id) => {
-    if (!confirm('Supprimer cette instance ?')) return
+    const ok = await askConfirm({
+      title: "Supprimer l'instance",
+      message: 'Supprimer cette instance enregistrée ?',
+      confirmLabel: 'Supprimer',
+      danger: true,
+    })
+    if (!ok) return
     setBusy(true)
     await deleteInstance(id)
     await refreshLists()
     setBusy(false)
+    toast.info('Instance supprimée.')
   }
 
   const procureurPresetIds = useMemo(
@@ -538,27 +602,40 @@ export default function PresetView() {
       style={{ '--p-page-h': `${pageSize(doc.orientation)[1]}px` }}
     >
       <div className="preset-subnav">
+        {isEditingOrFilling ? (
+          <button
+            type="button"
+            className="sub-tab"
+            onClick={() =>
+              leaveEditorTo(
+                section === 'procureur' ? 'procureur' : 'library',
+                section,
+              )
+            }
+          >
+            ← Retour
+          </button>
+        ) : null}
         <button
           className={`sub-tab ${view === 'library' ? 'active' : ''}`}
-          onClick={() => {
-            setSection('general')
-            setView('library')
-          }}
+          onClick={() => leaveEditorTo('library', 'general')}
         >
           Bibliothèque
         </button>
         <button
           className={`sub-tab ${view === 'procureur' ? 'active' : ''}`}
-          onClick={() => {
-            setSection('procureur')
-            setView('procureur')
-          }}
+          onClick={() => leaveEditorTo('procureur', 'procureur')}
         >
           Procureur
         </button>
         {isEditingOrFilling ? (
           <span className="sub-crumb">
             {view === 'design' ? 'Édition' : 'Remplissage'} · {doc.name}
+          </span>
+        ) : null}
+        {isEditingOrFilling && dirty ? (
+          <span className="dirty-badge" title="Appuyez sur Ctrl+S pour enregistrer">
+            • Non enregistré
           </span>
         ) : null}
         {busy ? <span className="busy">Synchronisation…</span> : null}

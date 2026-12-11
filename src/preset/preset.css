@@ -48,6 +48,15 @@
 
 .sub-crumb { color: var(--p-text-mute); font-size: 13px; font-style: italic; }
 
+.preset-root .dirty-badge {
+  font-size: 12px;
+  color: #f3b562;
+  background: rgba(243, 181, 98, 0.12);
+  border: 1px solid rgba(243, 181, 98, 0.35);
+  padding: 2px 8px;
+  border-radius: 99px;
+}
+
 .preset-root .zoom-controls {
   margin-left: auto;
   display: flex;
@@ -358,10 +367,9 @@
   flex-direction: column;
   gap: 18px;
   position: sticky;
-  top: 16px;
-  /* Never grow taller than the parchment canvas itself (page height ×
-     default scale), and never taller than the viewport. */
-  max-height: min(calc(100vh - 32px), calc(var(--p-page-h, 1123px) * 0.65));
+  top: 52px;
+  /* Use full available viewport height on large screens. */
+  max-height: calc(100vh - 68px);
   overflow-y: auto;
   align-self: start;
 }

@@ -4,64 +4,58 @@ import SearchView from './components/SearchView.jsx'
 import PresetView from './preset/PresetView.jsx'
 import FoldersView from './folders/FoldersView.jsx'
 import NotesView from './notes/NotesView.jsx'
+import { UiProvider } from './components/ToastContext.jsx'
+
+const TABS = [
+  { id: 'book', icon: '⚖', label: 'Code pénal' },
+  { id: 'search', icon: '🔎', label: 'Recherche' },
+  { id: 'preset', icon: '📜', label: 'Documents' },
+  { id: 'folders', icon: '📁', label: 'Dossiers' },
+  { id: 'notes', icon: '📌', label: 'Post-it' },
+]
 
 export default function App() {
   const [tab, setTab] = useState('book')
 
   return (
-    <div className="app">
-      <header className="app-header">
-        <div className="brand">
-          <span className="sigil">❖</span>
-          <h1>Code pénal d'Elyndra</h1>
-        </div>
-        <nav className="tabs">
-          <button
-            className={tab === 'book' ? 'tab active' : 'tab'}
-            onClick={() => setTab('book')}
-          >
-            Code pénal
-          </button>
-          <button
-            className={tab === 'search' ? 'tab active' : 'tab'}
-            onClick={() => setTab('search')}
-          >
-            Recherche
-          </button>
-          <button
-            className={tab === 'preset' ? 'tab active' : 'tab'}
-            onClick={() => setTab('preset')}
-          >
-            Documents
-          </button>
-          <button
-            className={tab === 'folders' ? 'tab active' : 'tab'}
-            onClick={() => setTab('folders')}
-          >
-            Dossiers
-          </button>
-          <button
-            className={tab === 'notes' ? 'tab active' : 'tab'}
-            onClick={() => setTab('notes')}
-          >
-            Post-it
-          </button>
-        </nav>
-      </header>
+    <UiProvider>
+      <div className="app">
+        <header className="app-header">
+          <div className="brand">
+            <span className="sigil">❖</span>
+            <h1>Code pénal d'Elyndra</h1>
+          </div>
+          <nav className="tabs">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className={tab === t.id ? 'tab active' : 'tab'}
+                onClick={() => setTab(t.id)}
+              >
+                <span className="tab-icon" aria-hidden="true">
+                  {t.icon}
+                </span>
+                <span>{t.label}</span>
+              </button>
+            ))}
+          </nav>
+        </header>
 
-      <main className="app-main">
-        {tab === 'book' ? (
-          <BookView />
-        ) : tab === 'search' ? (
-          <SearchView />
-        ) : tab === 'preset' ? (
-          <PresetView />
-        ) : tab === 'folders' ? (
-          <FoldersView />
-        ) : (
-          <NotesView />
-        )}
-      </main>
-    </div>
+        <main className="app-main">
+          {tab === 'book' ? (
+            <BookView />
+          ) : tab === 'search' ? (
+            <SearchView />
+          ) : tab === 'preset' ? (
+            <PresetView />
+          ) : tab === 'folders' ? (
+            <FoldersView />
+          ) : (
+            <NotesView />
+          )}
+        </main>
+      </div>
+    </UiProvider>
   )
 }

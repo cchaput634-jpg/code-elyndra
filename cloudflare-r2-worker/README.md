@@ -1,24 +1,32 @@
-# Cloudflare R2 Worker pour Code Pénal d'Elyndra
+# Cloudflare Worker (R2 + D1) pour Code Pénal d'Elyndra
 
-Ce Worker sert d'intermédiaire gratuit entre l'application web et ton bucket **Cloudflare R2** (10 Go gratuits + bande passante illimitée gratuite).
+Ce Worker sert d'intermédiaire gratuit entre l'application web et :
+- **Cloudflare R2 (`ELYNDRA_BUCKET`)** : stockage de fichiers PDF / images (10 Go gratuits + bande passante illimitée gratuite) ;
+- **Cloudflare D1 (`ELYNDRA_DB`)** : base SQLite gratuite pour les **Post-it** (5 Go gratuits, 5 millions de lectures/jour, jamais mise en pause).
 
-Les anciens documents déjà enregistrés sur Supabase Storage continuent de fonctionner automatiquement ; tous les nouveaux fichiers seront envoyés sur R2 dès que `VITE_R2_WORKER_URL` est défini.
+Les anciens documents sur Supabase Storage et les anciens post-it sur Supabase continuent de fonctionner automatiquement en fallback tant que les bindings ne sont pas activés.
 
-## Mise en place (2 minutes)
+## Mise en place (3 minutes)
 
 1. **Créer le bucket R2** dans le dashboard Cloudflare → *R2 Object Storage* → *Create bucket* → nom : `elyndra`.
-2. **Déployer le Worker** (au choix) :
-   - **Via terminal** :
-     ```bash
-     cd cloudflare-r2-worker
-     npx wrangler login
-     npx wrangler deploy
-     ```
-   - **Ou via le Dashboard Cloudflare** : *Workers & Pages* → *Create Worker* → colle le contenu de `worker.js` → *Deploy*, puis dans *Settings → Bindings*, ajoute un binding **R2 Bucket** nommé `ELYNDRA_BUCKET` pointant vers `elyndra`.
-3. **(Optionnel, recommandé)** Ajoute une variable/secret `UPLOAD_TOKEN` sur le Worker (une chaîne aléatoire de ton choix) pour protéger les uploads/suppressions.
-4. **Configurer le frontend** : ajoute dans `.env` (et dans les variables d'environnement de ton hébergeur si déployé en ligne) :
+2. **Créer la base D1 pour les Post-it** :
+   ```bash
+   cd cloudflare-r2-worker
+   npx wrangler login
+   npx wrangler d1 create elyndra-notes
+   ```
+   Copie le `database_id` affiché, décommente le bloc `[[d1_databases]]` dans `wrangler.toml`, puis applique le schéma :
+   ```bash
+   npx wrangler d1 execute elyndra-notes --remote --file=schema.sql
+   ```
+3. **Déployer le Worker** :
+   ```bash
+   npx wrangler deploy
+   ```
+   *(Ou colle `worker.js` dans le Dashboard Cloudflare et ajoute les bindings `ELYNDRA_BUCKET` (R2) et `ELYNDRA_DB` (D1) dans Settings → Bindings.)*
+4. **(Optionnel, recommandé)** Ajoute un secret `UPLOAD_TOKEN` sur le Worker pour protéger les écritures/suppressions.
+5. **Configurer le frontend** (`.env` ou variables d'environnement de ton hébergeur) :
    ```env
    VITE_R2_WORKER_URL=https://elyndra-r2-storage.<ton-sous-domaine>.workers.dev
    VITE_R2_TOKEN=<ton-token-si-defini>
    ```
-   *(Optionnel : si tu actives un domaine public R2 `r2.dev`, tu peux aussi définir `VITE_R2_PUBLIC_URL=https://pub-xxx.r2.dev` pour servir les fichiers sans même consommer de requêtes Worker en lecture.)*

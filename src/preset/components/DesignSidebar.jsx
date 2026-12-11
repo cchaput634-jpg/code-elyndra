@@ -6,6 +6,7 @@ import {
   deleteUserAsset,
   listAssets,
 } from '../lib/assets.js'
+import { useUi } from '../../components/ToastContext.jsx'
 
 export default function DesignSidebar({
   doc,
@@ -15,6 +16,7 @@ export default function DesignSidebar({
   onSavePreset,
   onExportPreset,
 }) {
+  const { confirm: askConfirm, toast } = useUi()
   const selected = doc.elements.find((e) => e.id === selectedId) || null
   const [assets, setAssets] = useState([])
   const refresh = async () => setAssets(await listAssets())
@@ -92,9 +94,16 @@ export default function DesignSidebar({
   }
 
   const removeAsset = async (id) => {
-    if (!confirm('Retirer cet asset de votre bibliothèque ?')) return
+    const ok = await askConfirm({
+      title: "Retirer l'asset",
+      message: 'Retirer cet asset de votre bibliothèque ?',
+      confirmLabel: 'Retirer',
+      danger: true,
+    })
+    if (!ok) return
     await deleteUserAsset(id)
     await refresh()
+    toast.info('Asset retiré.')
   }
 
   const patchSelected = (patch) => {

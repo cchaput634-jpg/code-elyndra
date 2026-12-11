@@ -5,3 +5,11 @@ compatibility_date = "2024-11-01"
 [[r2_buckets]]
 binding = "ELYNDRA_BUCKET"
 bucket_name = "elyndra"
+
+# Uncomment and set database_id after running:
+#   npx wrangler d1 create elyndra-notes
+#   npx wrangler d1 execute elyndra-notes --remote --file=schema.sql
+# [[d1_databases]]
+# binding = "ELYNDRA_DB"
+# database_name = "elyndra-notes"
+# database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"

@@ -23,6 +23,8 @@ import {
   formatMeta,
   triggerBlobDownload,
 } from '../utils/convert.js'
+import { normalize } from '../utils/normalize.js'
+import { useUi } from '../components/ToastContext.jsx'
 import './folders.css'
 
 function ConvertModal({ doc, onClose, onSaved }) {
@@ -211,6 +213,7 @@ function iconFor(mime) {
 }
 
 export default function FoldersView() {
+  const { toast, confirm: askConfirm } = useUi()
   const [folders, setFolders] = useState([])
   const [docs, setDocs] = useState([])
   const [statuses, setStatuses] = useState({})
@@ -219,6 +222,9 @@ export default function FoldersView() {
   const [preview, setPreview] = useState(null)
   const [converting, setConverting] = useState(null)
   const [newFolderName, setNewFolderName] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [renaming, setRenaming] = useState(null) // { kind: 'folder'|'doc', id, value }
   const [busy, setBusy] = useState(false)
 
   const refresh = async () => {
@@ -251,15 +257,44 @@ export default function FoldersView() {
 
   const breadcrumb = useMemo(() => pathTo(currentId, folders), [currentId, folders])
 
-  const childFolders = useMemo(
-    () => folders.filter((f) => (f.parentId || null) === currentId),
-    [folders, currentId],
-  )
+  const folderCounts = useMemo(() => {
+    const map = new Map()
+    for (const f of folders) {
+      if (f.parentId) {
+        const cur = map.get(f.parentId) || { folders: 0, docs: 0 }
+        cur.folders += 1
+        map.set(f.parentId, cur)
+      }
+    }
+    for (const d of docs) {
+      if (d.folderId) {
+        const cur = map.get(d.folderId) || { folders: 0, docs: 0 }
+        cur.docs += 1
+        map.set(d.folderId, cur)
+      }
+    }
+    return map
+  }, [folders, docs])
 
-  const childDocs = useMemo(
-    () => docs.filter((d) => (d.folderId || null) === currentId),
-    [docs, currentId],
-  )
+  const childFolders = useMemo(() => {
+    const q = normalize(searchQuery.trim())
+    return folders.filter((f) => {
+      if ((f.parentId || null) !== currentId) return false
+      if (statusFilter !== 'all' && statusOf(f.id) !== statusFilter) return false
+      if (q && !normalize(f.name).includes(q)) return false
+      return true
+    })
+  }, [folders, currentId, statusFilter, searchQuery, statuses])
+
+  const childDocs = useMemo(() => {
+    if (statusFilter !== 'all') return []
+    const q = normalize(searchQuery.trim())
+    return docs.filter((d) => {
+      if ((d.folderId || null) !== currentId) return false
+      if (q && !normalize(d.name).includes(q)) return false
+      return true
+    })
+  }, [docs, currentId, statusFilter, searchQuery])
 
   const handleCreateFolder = async () => {
     const name = newFolderName.trim()
@@ -269,33 +304,43 @@ export default function FoldersView() {
     setNewFolderName('')
     await refresh()
     setBusy(false)
+    toast.success(`Dossier « ${name} » créé.`)
   }
 
   const handleDeleteFolder = async (id) => {
     const target = folders.find((f) => f.id === id)
     if (!target) return
-    if (
-      !confirm(
-        `Supprimer le dossier « ${target.name} » et tout son contenu ? Cette action est irréversible.`,
-      )
-    )
-      return
+    const ok = await askConfirm({
+      title: 'Supprimer le dossier',
+      message: `Supprimer « ${target.name} » et tout son contenu ? Cette action est irréversible.`,
+      confirmLabel: 'Supprimer',
+      danger: true,
+    })
+    if (!ok) return
     setBusy(true)
     await deleteFolderRecursive(id)
     if (currentId === id) setCurrentId(target.parentId)
     await refresh()
     setBusy(false)
+    toast.info(`Dossier « ${target.name} » supprimé.`)
   }
 
-  const handleRenameFolder = async (id) => {
-    const target = folders.find((f) => f.id === id)
-    if (!target) return
-    const name = prompt('Nouveau nom du dossier :', target.name)
-    if (!name) return
+  const startRename = (kind, id, currentName) => {
+    setRenaming({ kind, id, value: currentName || '' })
+  }
+
+  const commitRename = async () => {
+    if (!renaming) return
+    const { kind, id, value } = renaming
+    const trimmed = value.trim()
+    setRenaming(null)
+    if (!trimmed) return
     setBusy(true)
-    await renameFolder(id, name)
+    if (kind === 'folder') await renameFolder(id, trimmed)
+    else await renameDocument(id, trimmed)
     await refresh()
     setBusy(false)
+    toast.success(`Renommé en « ${trimmed} ».`)
   }
 
   const uploadFiles = async (fileList, folderId) => {
@@ -330,22 +375,18 @@ export default function FoldersView() {
   const handleDeleteDoc = async (id) => {
     const target = docs.find((d) => d.id === id)
     if (!target) return
-    if (!confirm(`Supprimer « ${target.name} » ?`)) return
+    const ok = await askConfirm({
+      title: 'Supprimer le document',
+      message: `Supprimer « ${target.name} » ?`,
+      confirmLabel: 'Supprimer',
+      danger: true,
+    })
+    if (!ok) return
     setBusy(true)
     await deleteDocument(id)
     await refresh()
     setBusy(false)
-  }
-
-  const handleRenameDoc = async (id) => {
-    const target = docs.find((d) => d.id === id)
-    if (!target) return
-    const name = prompt('Nouveau nom :', target.name)
-    if (!name) return
-    setBusy(true)
-    await renameDocument(id, name)
-    await refresh()
-    setBusy(false)
+    toast.info(`Document « ${target.name} » supprimé.`)
   }
 
   const handleDownload = (doc) => {
@@ -470,6 +511,36 @@ export default function FoldersView() {
           />
           + Importer des documents
         </label>
+
+        <div className="folders-filters">
+          <input
+            type="text"
+            className="folders-search"
+            placeholder="Rechercher ici…"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          <div className="status-filter-row" role="group" aria-label="Filtrer par statut">
+            <button
+              type="button"
+              className={`filter-pill ${statusFilter === 'all' ? 'on' : ''}`}
+              onClick={() => setStatusFilter('all')}
+            >
+              Tous
+            </button>
+            {FOLDER_STATUSES.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                className={`filter-pill ${statusFilter === s.id ? 'on' : ''}`}
+                onClick={() => setStatusFilter(s.id)}
+              >
+                <span className="filter-dot" style={{ background: s.color }} />
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       <div
@@ -489,15 +560,24 @@ export default function FoldersView() {
         {childFolders.map((f) => {
           const stat = statusOf(f.id)
           const statDef = FOLDER_STATUSES.find((s) => s.id === stat) || FOLDER_STATUSES[0]
+          const counts = folderCounts.get(f.id) || { folders: 0, docs: 0 }
+          const countParts = []
+          if (counts.folders > 0)
+            countParts.push(`${counts.folders} dossier${counts.folders > 1 ? 's' : ''}`)
+          if (counts.docs > 0)
+            countParts.push(`${counts.docs} fichier${counts.docs > 1 ? 's' : ''}`)
+          const isRenaming = renaming?.kind === 'folder' && renaming.id === f.id
           return (
             <div
               key={f.id}
               className={`tile folder-tile status-${stat}`}
-              draggable
+              draggable={!isRenaming}
               onDragStart={(e) => handleDragStartFolder(e, f.id)}
               onDragOver={dragOver}
               onDrop={(e) => handleDropOnFolder(e, f.id)}
-              onDoubleClick={() => setCurrentId(f.id)}
+              onClick={() => {
+                if (!isRenaming) setCurrentId(f.id)
+              }}
               style={{ '--status-color': statDef.color }}
             >
               <span
@@ -506,10 +586,31 @@ export default function FoldersView() {
                 style={{ background: statDef.color }}
               />
               <div className="tile-icon">📁</div>
-              <div className="tile-name" title={f.name}>
-                {f.name}
+              {isRenaming ? (
+                <input
+                  type="text"
+                  className="inline-rename"
+                  value={renaming.value}
+                  autoFocus
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={(e) =>
+                    setRenaming((cur) => (cur ? { ...cur, value: e.target.value } : null))
+                  }
+                  onBlur={commitRename}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') commitRename()
+                    if (e.key === 'Escape') setRenaming(null)
+                  }}
+                />
+              ) : (
+                <div className="tile-name" title={f.name}>
+                  {f.name}
+                </div>
+              )}
+              <div className="tile-meta">
+                {countParts.length > 0 ? countParts.join(' · ') : 'Vide'}
               </div>
-              <div className="status-row">
+              <div className="status-row" onClick={(e) => e.stopPropagation()}>
                 {FOLDER_STATUSES.map((s) => (
                   <button
                     key={s.id}
@@ -525,11 +626,12 @@ export default function FoldersView() {
                   />
                 ))}
               </div>
-              <div className="tile-actions">
-                <button type="button" className="tiny" onClick={() => setCurrentId(f.id)}>
-                  Ouvrir
-                </button>
-                <button type="button" className="tiny" onClick={() => handleRenameFolder(f.id)}>
+              <div className="tile-actions" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  className="tiny"
+                  onClick={() => startRename('folder', f.id, f.name)}
+                >
                   Renommer
                 </button>
                 <button type="button" className="tiny danger" onClick={() => handleDeleteFolder(f.id)}>
@@ -540,39 +642,64 @@ export default function FoldersView() {
           )
         })}
 
-        {childDocs.map((d) => (
-          <div
-            key={d.id}
-            className="tile doc-tile"
-            draggable
-            onDragStart={(e) => handleDragStartDoc(e, d.id)}
-          >
-            <div className="tile-icon">{iconFor(d.mime)}</div>
-            <div className="tile-name" title={d.name}>
-              {d.name}
-            </div>
-            <div className="tile-meta">{formatSize(d.size)}</div>
-            <div className="tile-actions">
-              <button type="button" className="tiny" onClick={() => setPreview(d)}>
-                Voir
-              </button>
-              {availableTargetFormats(d.mime).length > 0 ? (
-                <button type="button" className="tiny" onClick={() => setConverting(d)}>
-                  Convertir
+        {childDocs.map((d) => {
+          const isRenaming = renaming?.kind === 'doc' && renaming.id === d.id
+          return (
+            <div
+              key={d.id}
+              className="tile doc-tile"
+              draggable={!isRenaming}
+              onDragStart={(e) => handleDragStartDoc(e, d.id)}
+              onClick={() => {
+                if (!isRenaming) setPreview(d)
+              }}
+            >
+              <div className="tile-icon">{iconFor(d.mime)}</div>
+              {isRenaming ? (
+                <input
+                  type="text"
+                  className="inline-rename"
+                  value={renaming.value}
+                  autoFocus
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={(e) =>
+                    setRenaming((cur) => (cur ? { ...cur, value: e.target.value } : null))
+                  }
+                  onBlur={commitRename}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') commitRename()
+                    if (e.key === 'Escape') setRenaming(null)
+                  }}
+                />
+              ) : (
+                <div className="tile-name" title={d.name}>
+                  {d.name}
+                </div>
+              )}
+              <div className="tile-meta">{formatSize(d.size)}</div>
+              <div className="tile-actions" onClick={(e) => e.stopPropagation()}>
+                {availableTargetFormats(d.mime).length > 0 ? (
+                  <button type="button" className="tiny" onClick={() => setConverting(d)}>
+                    Convertir
+                  </button>
+                ) : null}
+                <button type="button" className="tiny" onClick={() => handleDownload(d)}>
+                  Télécharger
                 </button>
-              ) : null}
-              <button type="button" className="tiny" onClick={() => handleDownload(d)}>
-                Télécharger
-              </button>
-              <button type="button" className="tiny" onClick={() => handleRenameDoc(d.id)}>
-                Renommer
-              </button>
-              <button type="button" className="tiny danger" onClick={() => handleDeleteDoc(d.id)}>
-                Supprimer
-              </button>
+                <button
+                  type="button"
+                  className="tiny"
+                  onClick={() => startRename('doc', d.id, d.name)}
+                >
+                  Renommer
+                </button>
+                <button type="button" className="tiny danger" onClick={() => handleDeleteDoc(d.id)}>
+                  Supprimer
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
 
       {preview ? (

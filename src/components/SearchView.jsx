@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { ALL_ARTICLES, AMENDES_UNIQUES, SECTIONS } from '../data/articles.js'
 import { expandQuery } from '../data/synonyms.js'
 import { normalize } from '../utils/normalize.js'
+import { useUi } from './ToastContext.jsx'
 
 const AMENDE_FILTERS = [
   { id: 'all', label: 'Toutes amendes', test: () => true },
@@ -13,6 +14,7 @@ const AMENDE_FILTERS = [
 ]
 
 export default function SearchView() {
+  const { toast } = useUi()
   const [q, setQ] = useState('')
   const [section, setSection] = useState('all')
   const [amendeFilter, setAmendeFilter] = useState('all')
@@ -202,6 +204,22 @@ export default function SearchView() {
                     {a.amende.toLocaleString('fr-FR')} £
                   </span>
                 )}
+                <button
+                  type="button"
+                  className="result-copy"
+                  title="Copier l'article pour un dossier ou Discord"
+                  onClick={async () => {
+                    const line = `- ${a.code} : ${a.titre}`
+                    try {
+                      await navigator.clipboard.writeText(line)
+                      toast.success(`Copié : ${line}`)
+                    } catch {
+                      toast.error('Impossible de copier dans le presse-papiers.')
+                    }
+                  }}
+                >
+                  Copier
+                </button>
               </div>
               <h4 className="result-titre">{highlight(a.titre)}</h4>
               <p className="result-desc">{highlight(a.description)}</p>

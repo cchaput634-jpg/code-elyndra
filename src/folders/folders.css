@@ -476,3 +476,83 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Search, status filters & inline rename */
+
+.folders-root .folders-filters {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.folders-root .folders-search {
+  background: var(--f-input-bg);
+  color: var(--f-text);
+  border: 1px solid var(--f-panel-br);
+  padding: 7px 11px;
+  border-radius: 3px;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+  min-width: 190px;
+}
+
+.folders-root .folders-search:focus {
+  border-color: var(--f-accent);
+}
+
+.folders-root .status-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.folders-root .filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  color: var(--f-text-mute);
+  border: 1px solid var(--f-panel-br);
+  padding: 5px 9px;
+  border-radius: 99px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.folders-root .filter-pill:hover {
+  border-color: var(--f-accent);
+  color: var(--f-accent-soft);
+}
+
+.folders-root .filter-pill.on {
+  border-color: var(--f-accent);
+  background: rgba(198, 151, 72, 0.16);
+  color: var(--f-accent-soft);
+}
+
+.folders-root .filter-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.folders-root .tile {
+  cursor: pointer;
+}
+
+.folders-root .inline-rename {
+  width: 100%;
+  background: var(--f-input-bg);
+  color: var(--f-text);
+  border: 1px solid var(--f-accent);
+  border-radius: 3px;
+  padding: 3px 6px;
+  font: inherit;
+  font-size: 13px;
+  text-align: center;
+  outline: none;
+}
