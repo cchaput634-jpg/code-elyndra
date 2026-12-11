@@ -193,6 +193,42 @@ export default function PresetView() {
   }
 
   const handleAddPage = () => {
+    // In Fill mode on a Procureur multi-page preset, "+ Nouvelle pièce" clones
+    // the Pièce template (Page 2) with fresh IDs and auto-numbers it.
+    if (view === 'fill' && doc.scope === 'procureur' && pages.length >= 2) {
+      const templatePage =
+        pages.find((p, i) => i >= 1 && !p.continuationOf) || pages[pages.length - 1]
+      const cloned = clonePageWithFreshIds(templatePage)
+      delete cloned.continuationOf
+      delete cloned.contZoneId
+      cloned.elements = cloned.elements.map((el) => {
+        const { _origH: _h, _movedFromPage: _m, ...clean } = el
+        return clean
+      })
+
+      // Count existing non-continuation pieces (pages after cover) to auto-number.
+      const existingPieces = pages.filter((p, i) => i >= 1 && !p.continuationOf).length
+      const nextNum = existingPieces + 1
+      const numZone = cloned.elements.find(
+        (el) =>
+          el.kind === 'zone' &&
+          /num[ée]ro\s+de\s+pi[èe]ce/i.test(el.label || ''),
+      )
+
+      const nextPages = [...pages, cloned]
+      const nextIdx = nextPages.length - 1
+      setDoc({ ...doc, pages: nextPages })
+      if (numZone) {
+        setValues((cur) => ({ ...cur, [numZone.id]: `Pièce n°${nextNum}` }))
+      }
+      setPageIndex(nextIdx)
+      setSelectedId(null)
+      setTimeout(() => {
+        pageWrapRefs.current[nextIdx]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 50)
+      return
+    }
+
     const np = emptyPage(currentPage.background ?? DEFAULT_BG)
     const nextPages = [...pages, np]
     const nextIdx = nextPages.length - 1
@@ -204,9 +240,13 @@ export default function PresetView() {
     }, 50)
   }
 
-  const handleDuplicatePage = () => {
-    const cloned = clonePageWithFreshIds(currentPage)
-    const nextIdx = safePageIndex + 1
+  const handleDuplicatePageAt = (targetIdx) => {
+    const source = pages[targetIdx]
+    if (!source) return
+    const cloned = clonePageWithFreshIds(source)
+    delete cloned.continuationOf
+    delete cloned.contZoneId
+    const nextIdx = targetIdx + 1
     const nextPages = [
       ...pages.slice(0, nextIdx),
       cloned,
@@ -220,17 +260,20 @@ export default function PresetView() {
     }, 50)
   }
 
-  const handleDeletePage = () => {
+  const handleDeletePageAt = (targetIdx) => {
     if (pages.length <= 1) return
-    if (!confirm(`Supprimer la page ${safePageIndex + 1} ?`)) return
-    const nextPages = pages.filter((_, idx) => idx !== safePageIndex)
+    if (!confirm(`Supprimer la page ${targetIdx + 1} ?`)) return
+    const nextPages = pages.filter((_, idx) => idx !== targetIdx)
     setDoc({
       ...doc,
       pages: nextPages,
       background: nextPages[0]?.background ?? null,
       elements: nextPages[0]?.elements || [],
     })
-    setPageIndex(Math.max(0, safePageIndex - 1))
+    setPageIndex((cur) => {
+      if (cur > targetIdx) return cur - 1
+      return Math.min(cur, nextPages.length - 1)
+    })
     setSelectedId(null)
   }
 
@@ -592,37 +635,40 @@ export default function PresetView() {
           <div className="page-bar">
             <div className="page-tabs">
               {pages.map((p, idx) => (
-                <button
+                <div
                   key={p.id || idx}
-                  type="button"
-                  className={`page-tab ${idx === safePageIndex ? 'active' : ''}`}
-                  onClick={() => jumpToPage(idx)}
+                  className={`page-tab-group ${idx === safePageIndex ? 'active' : ''}`}
                 >
-                  Page {idx + 1}
-                </button>
+                  <button
+                    type="button"
+                    className={`page-tab ${idx === safePageIndex ? 'active' : ''}`}
+                    onClick={() => jumpToPage(idx)}
+                  >
+                    Page {idx + 1}
+                  </button>
+                  {pages.length > 1 ? (
+                    <button
+                      type="button"
+                      className="page-tab-del"
+                      title={`Supprimer la page ${idx + 1}`}
+                      aria-label={`Supprimer la page ${idx + 1}`}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleDeletePageAt(idx)
+                      }}
+                    >
+                      ×
+                    </button>
+                  ) : null}
+                </div>
               ))}
             </div>
             <div className="page-actions">
-              <button type="button" className="page-btn" onClick={handleAddPage}>
-                + Page vierge
+              <button type="button" className="page-btn primary" onClick={handleAddPage}>
+                {view === 'fill' && doc.scope === 'procureur' && pages.length >= 2
+                  ? '+ Nouvelle pièce'
+                  : '+ Page vierge'}
               </button>
-              <button
-                type="button"
-                className="page-btn"
-                onClick={handleDuplicatePage}
-                title="Dupliquer la page active (pratique pour ajouter une nouvelle Pièce)"
-              >
-                Dupliquer la page {safePageIndex + 1}
-              </button>
-              {pages.length > 1 ? (
-                <button
-                  type="button"
-                  className="page-btn danger"
-                  onClick={handleDeletePage}
-                >
-                  Supprimer la page {safePageIndex + 1}
-                </button>
-              ) : null}
             </div>
           </div>
 
@@ -650,11 +696,38 @@ export default function PresetView() {
                         }
                       }}
                     >
-                      {pages.length > 1 ? (
-                        <div className="page-slot-label">
+                      <div className="page-slot-head">
+                        <span className="page-slot-label">
                           Page {idx + 1} / {pages.length}
+                          {p.continuationOf ? ' (suite)' : ''}
+                        </span>
+                        <div className="page-slot-actions">
+                          <button
+                            type="button"
+                            className="page-mini-btn"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handleDuplicatePageAt(idx)
+                            }}
+                            title="Dupliquer cette page"
+                          >
+                            Dupliquer
+                          </button>
+                          {pages.length > 1 ? (
+                            <button
+                              type="button"
+                              className="page-mini-btn danger"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                handleDeletePageAt(idx)
+                              }}
+                              title="Supprimer cette page"
+                            >
+                              Supprimer
+                            </button>
+                          ) : null}
                         </div>
-                      ) : null}
+                      </div>
                       <Canvas
                         doc={pageDoc}
                         mode={exporting ? 'export' : view === 'design' ? 'design' : 'fill'}

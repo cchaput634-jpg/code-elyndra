@@ -744,6 +744,9 @@
 /* ---- Multi-page bar ---- */
 
 .preset-root .page-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -754,6 +757,7 @@
   background: var(--stage-bg-2);
   border: 1px solid rgba(201, 165, 95, 0.28);
   border-radius: 4px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }
 
 .preset-root .page-tabs,
@@ -764,7 +768,61 @@
   gap: 6px;
 }
 
-.preset-root .page-tab,
+.preset-root .page-tab-group {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--p-panel-br);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.preset-root .page-tab-group.active {
+  border-color: var(--p-accent);
+}
+
+.preset-root .page-tab {
+  background: transparent;
+  color: var(--p-text-mute);
+  border: none;
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.preset-root .page-tab:hover {
+  color: var(--p-accent-soft);
+}
+
+.preset-root .page-tab.active {
+  color: #1a1a24;
+  background: linear-gradient(180deg, var(--p-accent-soft), var(--p-accent));
+  font-weight: 600;
+}
+
+.preset-root .page-tab-del {
+  background: transparent;
+  color: var(--p-text-mute);
+  border: none;
+  border-left: 1px solid var(--p-panel-br);
+  padding: 0 7px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.preset-root .page-tab-group.active .page-tab-del {
+  background: rgba(198, 151, 72, 0.2);
+  color: var(--p-accent-soft);
+  border-left-color: rgba(26, 26, 36, 0.25);
+}
+
+.preset-root .page-tab-del:hover {
+  background: rgba(192, 80, 80, 0.25);
+  color: #ff9c9c;
+}
+
 .preset-root .page-btn {
   background: transparent;
   color: var(--p-text-mute);
@@ -776,17 +834,21 @@
   cursor: pointer;
 }
 
-.preset-root .page-tab:hover,
 .preset-root .page-btn:hover {
   border-color: var(--p-accent);
   color: var(--p-accent-soft);
 }
 
-.preset-root .page-tab.active {
-  color: #1a1a24;
+.preset-root .page-btn.primary {
   background: linear-gradient(180deg, var(--p-accent-soft), var(--p-accent));
+  color: #1a1a24;
   border-color: var(--p-accent);
   font-weight: 600;
+}
+
+.preset-root .page-btn.primary:hover {
+  color: #1a1a24;
+  filter: brightness(1.06);
 }
 
 .preset-root .page-btn.danger {
@@ -810,6 +872,44 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.preset-root .page-slot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.preset-root .page-slot-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.preset-root .page-mini-btn {
+  background: transparent;
+  color: var(--p-text-mute);
+  border: 1px solid var(--p-panel-br);
+  border-radius: 3px;
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.preset-root .page-mini-btn:hover {
+  border-color: var(--p-accent);
+  color: var(--p-accent-soft);
+}
+
+.preset-root .page-mini-btn.danger {
+  color: var(--p-danger);
+  border-color: rgba(192, 80, 80, 0.35);
+}
+
+.preset-root .page-mini-btn.danger:hover {
+  background: rgba(192, 80, 80, 0.15);
 }
 
 .preset-root .page-slot-label {
