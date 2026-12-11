@@ -381,6 +381,7 @@ export default function FillSidebar({
           <span>Dossier de destination</span>
           <select value={folderId} onChange={(e) => setFolderId(e.target.value)}>
             <option value="">— Choisir un dossier —</option>
+            <option value="__root__">Racine (Dossiers)</option>
             {folders.map((f) => {
               const path = pathTo(f.id, folders)
                 .map((p) => p.name)

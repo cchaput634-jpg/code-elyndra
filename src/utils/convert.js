@@ -55,7 +55,10 @@ function flattenOnWhite(sourceCanvas) {
 export async function canvasToExport(canvas, formatId = 'pdf', orientation = 'portrait') {
   const meta = formatMeta(formatId)
   if (meta.id === 'pdf') {
-    const img = canvas.toDataURL('image/png')
+    // Flatten on white and embed as high-quality JPEG so parchment A4 PDFs
+    // stay ~350 KB/page instead of ~7 MB/page as PNG.
+    const flat = flattenOnWhite(canvas)
+    const img = flat.toDataURL('image/jpeg', 0.92)
     const pdf = new jsPDF({
       orientation: orientation === 'landscape' ? 'landscape' : 'portrait',
       unit: 'pt',
@@ -63,7 +66,7 @@ export async function canvasToExport(canvas, formatId = 'pdf', orientation = 'po
     })
     const pageWpt = pdf.internal.pageSize.getWidth()
     const pageHpt = pdf.internal.pageSize.getHeight()
-    pdf.addImage(img, 'PNG', 0, 0, pageWpt, pageHpt)
+    pdf.addImage(img, 'JPEG', 0, 0, pageWpt, pageHpt)
     const blob = pdf.output('blob')
     return { blob, mime: meta.mime, ext: meta.ext }
   }

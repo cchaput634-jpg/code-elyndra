@@ -476,7 +476,23 @@ export default function PresetView() {
         const pageHpt = pdf.internal.pageSize.getHeight()
         canvases.forEach((canvas, idx) => {
           if (idx > 0) pdf.addPage()
-          pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, pageWpt, pageHpt)
+          // Embed as high-quality JPEG (flattened on white) so multi-page
+          // parchment PDFs stay light (~350 KB/page instead of ~7 MB/page).
+          const flat = document.createElement('canvas')
+          flat.width = canvas.width
+          flat.height = canvas.height
+          const ctx = flat.getContext('2d')
+          ctx.fillStyle = '#ffffff'
+          ctx.fillRect(0, 0, flat.width, flat.height)
+          ctx.drawImage(canvas, 0, 0)
+          pdf.addImage(
+            flat.toDataURL('image/jpeg', 0.92),
+            'JPEG',
+            0,
+            0,
+            pageWpt,
+            pageHpt,
+          )
         })
         const blob = pdf.output('blob')
         return [{ blob, name: `${base}.pdf`, mime: 'application/pdf', size: blob.size }]
@@ -517,17 +533,27 @@ export default function PresetView() {
 
   const handleSaveToFolder = async (folderId, formatId = 'pdf') => {
     if (!canvasRefs.current[0] || !folderId) return
+    const targetFolderId = folderId === '__root__' ? null : folderId
     setBusy(true)
     try {
       const files = await buildExportFiles(formatId)
+      if (!files.length) {
+        toast.error('Aucune page à enregistrer.')
+        return
+      }
       for (const f of files) {
-        await addDocument({
-          folderId,
+        const saved = await addDocument({
+          folderId: targetFolderId,
           name: f.name,
           mime: f.mime,
           src: f.blob,
           size: f.size,
         })
+        if (!saved) {
+          throw new Error(
+            "Échec de l'envoi du fichier vers le stockage (vérifie la taille ou la connexion).",
+          )
+        }
       }
       toast.success(
         files.length > 1
@@ -535,8 +561,8 @@ export default function PresetView() {
           : 'Document enregistré dans le dossier.',
       )
     } catch (e) {
-      console.error(e)
-      toast.error("Échec de l'enregistrement dans le dossier.")
+      console.error('handleSaveToFolder', e)
+      toast.error(e?.message || "Échec de l'enregistrement dans le dossier.")
     } finally {
       setBusy(false)
     }
