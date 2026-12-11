@@ -153,23 +153,28 @@ function buildDoc() {
 
     text({
       text: "Ouverture de procédure :",
-      x: M, y: 748, w: INNER_W, h: 26,
+      x: M, y: 744, w: INNER_W, h: 26,
       font: 'eb-garamond', fontSize: 17, bold: true,
     }),
     zone({
-      label: "Texte d'ouverture",
-      x: M, y: 776, w: INNER_W, h: 88,
+      label: 'Nom et qualité du Procureur',
+      x: M, y: 772, w: INNER_W, h: 34,
+      font: 'eb-garamond', fontSize: 16,
+    }),
+    text({
+      text: "En qualité de représentant(e) du Bureau du Procureur, au vu des éléments recueillis au présent dossier, ouvre une procédure pour les chefs d'accusation suivants :",
+      x: M, y: 810, w: INNER_W, h: 52,
       font: 'eb-garamond', fontSize: 16,
     }),
 
     text({
       text: "Chefs d'accusation :",
-      x: M, y: 874, w: INNER_W, h: 26,
+      x: M, y: 870, w: INNER_W, h: 26,
       font: 'eb-garamond', fontSize: 17, bold: true,
     }),
     zone({
       label: "Chefs d'accusation",
-      x: M, y: 902, w: INNER_W, h: 146,
+      x: M, y: 898, w: INNER_W, h: 150,
       font: 'eb-garamond', fontSize: 16,
     }),
   ]
