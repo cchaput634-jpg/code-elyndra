@@ -7,6 +7,7 @@ export function uid() {
 export function normalizePages(doc, defaultBg = '/bg-parchemin.jpg') {
   if (Array.isArray(doc?.pages) && doc.pages.length > 0) {
     return doc.pages.map((p, idx) => ({
+      ...p,
       id: p.id || `p-${idx}`,
       background: p.background !== undefined ? p.background : (doc.background ?? defaultBg),
       elements: Array.isArray(p.elements) ? p.elements : [],
