@@ -152,13 +152,24 @@ function buildDoc() {
     sep({ y: 710, w: 420 }),
 
     text({
-      text: "Ouverture de procédure & chefs d'accusation :",
-      x: M, y: 754, w: INNER_W, h: 28,
+      text: "Ouverture de procédure :",
+      x: M, y: 748, w: INNER_W, h: 26,
       font: 'eb-garamond', fontSize: 17, bold: true,
     }),
     zone({
-      label: "Texte d'ouverture et chefs d'accusation",
-      x: M, y: 786, w: INNER_W, h: 256,
+      label: "Texte d'ouverture",
+      x: M, y: 776, w: INNER_W, h: 88,
+      font: 'eb-garamond', fontSize: 16,
+    }),
+
+    text({
+      text: "Chefs d'accusation :",
+      x: M, y: 874, w: INNER_W, h: 26,
+      font: 'eb-garamond', fontSize: 17, bold: true,
+    }),
+    zone({
+      label: "Chefs d'accusation",
+      x: M, y: 902, w: INNER_W, h: 146,
       font: 'eb-garamond', fontSize: 16,
     }),
   ]
