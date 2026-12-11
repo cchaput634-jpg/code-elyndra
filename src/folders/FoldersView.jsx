@@ -227,6 +227,13 @@ export default function FoldersView() {
   const [renaming, setRenaming] = useState(null) // { kind: 'folder'|'doc', id, value }
   const [busy, setBusy] = useState(false)
 
+  const navigateTo = (folderId) => {
+    setCurrentId(folderId)
+    setSearchQuery('')
+    setStatusFilter('all')
+    setRenaming(null)
+  }
+
   const refresh = async () => {
     const [f, d, s] = await Promise.all([
       listFolders(),
@@ -459,7 +466,7 @@ export default function FoldersView() {
         <button
           type="button"
           className={`crumb-btn ${currentId === null ? 'active' : ''}`}
-          onClick={() => setCurrentId(null)}
+          onClick={() => navigateTo(null)}
           onDragOver={dragOver}
           onDrop={(e) => handleDropOnFolder(e, null)}
         >
@@ -471,7 +478,7 @@ export default function FoldersView() {
             <button
               type="button"
               className={`crumb-btn ${currentId === f.id ? 'active' : ''}`}
-              onClick={() => setCurrentId(f.id)}
+              onClick={() => navigateTo(f.id)}
               onDragOver={dragOver}
               onDrop={(e) => handleDropOnFolder(e, f.id)}
             >
@@ -551,10 +558,27 @@ export default function FoldersView() {
         {loading ? (
           <div className="empty">Chargement depuis Supabase…</div>
         ) : childFolders.length === 0 && childDocs.length === 0 ? (
-          <div className="empty">
-            Dossier vide. Créez un sous‑dossier ou importez des documents
-            (glissez aussi des fichiers depuis votre bureau).
-          </div>
+          searchQuery.trim() || statusFilter !== 'all' ? (
+            <div className="empty">
+              <span>Aucun dossier ni document ne correspond aux filtres actifs.</span>
+              <button
+                type="button"
+                className="btn"
+                style={{ marginLeft: 12 }}
+                onClick={() => {
+                  setSearchQuery('')
+                  setStatusFilter('all')
+                }}
+              >
+                Réinitialiser les filtres
+              </button>
+            </div>
+          ) : (
+            <div className="empty">
+              Dossier vide. Créez un sous‑dossier ou importez des documents
+              (glissez aussi des fichiers depuis votre bureau).
+            </div>
+          )
         ) : null}
 
         {childFolders.map((f) => {
@@ -576,7 +600,7 @@ export default function FoldersView() {
               onDragOver={dragOver}
               onDrop={(e) => handleDropOnFolder(e, f.id)}
               onClick={() => {
-                if (!isRenaming) setCurrentId(f.id)
+                if (!isRenaming) navigateTo(f.id)
               }}
               style={{ '--status-color': statDef.color }}
             >

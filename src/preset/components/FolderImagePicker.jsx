@@ -33,20 +33,36 @@ export default function FolderImagePicker({ folders = [], onSelect, onClose }) {
     }
   }, [])
 
+  const allowedFolderIds = useMemo(() => {
+    if (folderFilter === 'all' || folderFilter === 'root') return null
+    const set = new Set([folderFilter])
+    let added = true
+    while (added) {
+      added = false
+      for (const f of folders) {
+        if (f.parentId && set.has(f.parentId) && !set.has(f.id)) {
+          set.add(f.id)
+          added = true
+        }
+      }
+    }
+    return set
+  }, [folderFilter, folders])
+
   const eligible = useMemo(() => {
     const q = normalize(query.trim())
     return docs.filter((d) => {
-      const isImg = d.mime?.startsWith('image/')
-      const isPdf = d.mime === 'application/pdf'
+      const name = d.name || ''
+      const isImg =
+        d.mime?.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(name)
+      const isPdf = d.mime === 'application/pdf' || /\.pdf$/i.test(name)
       if (!isImg && !isPdf) return false
       if (folderFilter === 'root' && d.folderId !== null) return false
-      if (folderFilter !== 'all' && folderFilter !== 'root' && d.folderId !== folderFilter) {
-        return false
-      }
-      if (q && !normalize(d.name || '').includes(q)) return false
+      if (allowedFolderIds && !allowedFolderIds.has(d.folderId)) return false
+      if (q && !normalize(name).includes(q)) return false
       return true
     })
-  }, [docs, folderFilter, query])
+  }, [docs, folderFilter, allowedFolderIds, query])
 
   const folderLabelOf = (folderId) => {
     if (!folderId) return 'Racine'
