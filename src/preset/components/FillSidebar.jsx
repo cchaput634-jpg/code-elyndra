@@ -13,6 +13,7 @@ import {
 } from '../lib/presets.js'
 import { pathTo } from '../../folders/lib/storage.js'
 import { EXPORT_FORMATS, formatMeta } from '../../utils/convert.js'
+import FolderImagePicker from './FolderImagePicker.jsx'
 
 const ALL_ARTICLES = SECTIONS.flatMap((sec) =>
   sec.articles.map((a) => ({
@@ -146,6 +147,7 @@ export default function FillSidebar({
 }) {
   const [folderId, setFolderId] = useState('')
   const [exportFormat, setExportFormat] = useState('pdf')
+  const [pickerTarget, setPickerTarget] = useState(null) // { onPick: (src) => void }
   const zones = doc.elements.filter((e) => e.kind === 'zone' || e.kind === 'image-zone')
   const currentFormat = formatMeta(exportFormat)
 
@@ -169,24 +171,35 @@ export default function FillSidebar({
               return (
                 <div key={z.id} className="field">
                   <span>{z.label || 'Image'}</span>
-                  <label className="file-btn">
-                    <input
-                      type="file"
-                      accept="image/*"
-                      hidden
-                      onChange={(e) => {
-                        const f = e.target.files?.[0]
-                        if (!f) return
-                        const reader = new FileReader()
-                        reader.onload = () => onFill(z.id, String(reader.result))
-                        reader.readAsDataURL(f)
-                        e.target.value = ''
-                      }}
-                    />
-                    <span>
-                      {values[z.id] ? "Changer l'image" : "Importer une image"}
-                    </span>
-                  </label>
+                  <div className="col">
+                    <label className="file-btn">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        hidden
+                        onChange={(e) => {
+                          const f = e.target.files?.[0]
+                          if (!f) return
+                          const reader = new FileReader()
+                          reader.onload = () => onFill(z.id, String(reader.result))
+                          reader.readAsDataURL(f)
+                          e.target.value = ''
+                        }}
+                      />
+                      <span>
+                        {values[z.id] ? "Changer l'image (PC)" : "Importer une image (PC)"}
+                      </span>
+                    </label>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() =>
+                        setPickerTarget({ onPick: (src) => onFill(z.id, src) })
+                      }
+                    >
+                      📁 Choisir depuis un dossier
+                    </button>
+                  </div>
                   {values[z.id] ? (
                     <button
                       type="button"
@@ -264,24 +277,35 @@ export default function FillSidebar({
                 </div>
                 {asImage ? (
                   <>
-                    <label className="file-btn">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        hidden
-                        onChange={(e) => {
-                          const f = e.target.files?.[0]
-                          if (!f) return
-                          const reader = new FileReader()
-                          reader.onload = () => setImageSrc(String(reader.result))
-                          reader.readAsDataURL(f)
-                          e.target.value = ''
-                        }}
-                      />
-                      <span>
-                        {imgSrc ? "Changer l'image" : 'Importer une image'}
-                      </span>
-                    </label>
+                    <div className="col">
+                      <label className="file-btn">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          hidden
+                          onChange={(e) => {
+                            const f = e.target.files?.[0]
+                            if (!f) return
+                            const reader = new FileReader()
+                            reader.onload = () => setImageSrc(String(reader.result))
+                            reader.readAsDataURL(f)
+                            e.target.value = ''
+                          }}
+                        />
+                        <span>
+                          {imgSrc ? "Changer l'image (PC)" : 'Importer une image (PC)'}
+                        </span>
+                      </label>
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() =>
+                          setPickerTarget({ onPick: (src) => setImageSrc(src) })
+                        }
+                      >
+                        📁 Choisir depuis un dossier
+                      </button>
+                    </div>
                     {imgSrc ? (
                       <button
                         type="button"
@@ -379,6 +403,13 @@ export default function FillSidebar({
           {pageCount > 1 ? ` (${pageCount} p.)` : ''}
         </button>
       </section>
+      {pickerTarget ? (
+        <FolderImagePicker
+          folders={folders}
+          onSelect={(src) => pickerTarget.onPick(src)}
+          onClose={() => setPickerTarget(null)}
+        />
+      ) : null}
     </aside>
   )
 }
