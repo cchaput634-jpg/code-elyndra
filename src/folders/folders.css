@@ -556,3 +556,28 @@
   text-align: center;
   outline: none;
 }
+
+/* Word (.docx) preview inside PreviewWindow */
+
+.preview-rnd .docx-preview-wrap {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  background: #d9dce3;
+  color: #111;
+}
+
+.preview-rnd .docx-preview-host {
+  width: 100%;
+  min-height: 100%;
+}
+
+.preview-rnd .docx-preview-host .docx-wrapper {
+  background: #d9dce3;
+  padding: 20px 16px;
+}
+
+.preview-rnd .docx-preview-host .docx-wrapper > section.docx {
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+  margin-bottom: 18px;
+}

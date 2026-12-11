@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Rnd } from 'react-rnd'
 import {
   FOLDER_STATUSES,
@@ -126,6 +126,74 @@ function ConvertModal({ doc, onClose, onSaved }) {
   )
 }
 
+const DOCX_MIME =
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+
+function isDocxFile(doc) {
+  if (!doc) return false
+  return doc.mime === DOCX_MIME || /\.docx$/i.test(doc.name || '')
+}
+
+function DocxPreview({ src }) {
+  const hostRef = useRef(null)
+  const [status, setStatus] = useState('loading') // 'loading' | 'ready' | 'error'
+  const [errorMsg, setErrorMsg] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+    setStatus('loading')
+    setErrorMsg('')
+
+    async function render() {
+      try {
+        const [docx, res] = await Promise.all([
+          import('docx-preview'),
+          fetch(src),
+        ])
+        if (!res.ok) throw new Error(`Chargement impossible (${res.status})`)
+        const buf = await res.arrayBuffer()
+        if (cancelled || !hostRef.current) return
+        hostRef.current.innerHTML = ''
+        await docx.renderAsync(buf, hostRef.current, null, {
+          inWrapper: true,
+          ignoreWidth: false,
+          ignoreHeight: false,
+          breakPages: true,
+          useBase64URL: true,
+        })
+        if (!cancelled) setStatus('ready')
+      } catch (e) {
+        console.error('DocxPreview', e)
+        if (!cancelled) {
+          setErrorMsg(e?.message || "Impossible d'afficher ce fichier .docx.")
+          setStatus('error')
+        }
+      }
+    }
+
+    render()
+    return () => {
+      cancelled = true
+    }
+  }, [src])
+
+  return (
+    <div className="docx-preview-wrap">
+      {status === 'loading' ? (
+        <div className="overlay-fallback">Chargement du document Word…</div>
+      ) : null}
+      {status === 'error' ? (
+        <div className="overlay-fallback">{errorMsg}</div>
+      ) : null}
+      <div
+        ref={hostRef}
+        className="docx-preview-host"
+        style={{ display: status === 'ready' ? 'block' : 'none' }}
+      />
+    </div>
+  )
+}
+
 function PreviewWindow({ preview, onClose, onDownload, onConvert }) {
   const defaultW = Math.min(1000, Math.max(320, (typeof window !== 'undefined' ? window.innerWidth : 800) - 40))
   const defaultH = Math.min(760, Math.max(360, (typeof window !== 'undefined' ? window.innerHeight : 600) - 80))
@@ -189,6 +257,8 @@ function PreviewWindow({ preview, onClose, onDownload, onConvert }) {
             <img src={preview.src} alt={preview.name} />
           ) : preview.mime === 'application/pdf' ? (
             <iframe title={preview.name} src={preview.src} />
+          ) : isDocxFile(preview) ? (
+            <DocxPreview src={preview.src} />
           ) : preview.mime?.startsWith('text/') ? (
             <iframe title={preview.name} src={preview.src} />
           ) : (
@@ -202,7 +272,8 @@ function PreviewWindow({ preview, onClose, onDownload, onConvert }) {
   )
 }
 
-function iconFor(mime) {
+function iconFor(mime, name = '') {
+  if (mime === DOCX_MIME || /\.docx$/i.test(name)) return '📘'
   if (!mime) return '📄'
   if (mime.startsWith('image/')) return '🖼'
   if (mime === 'application/pdf') return '📕'
@@ -678,7 +749,7 @@ export default function FoldersView() {
                 if (!isRenaming) setPreview(d)
               }}
             >
-              <div className="tile-icon">{iconFor(d.mime)}</div>
+              <div className="tile-icon">{iconFor(d.mime, d.name)}</div>
               {isRenaming ? (
                 <input
                   type="text"
