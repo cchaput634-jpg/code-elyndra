@@ -23,7 +23,7 @@ const ALL_ARTICLES = SECTIONS.flatMap((sec) =>
 )
 
 function ChargesPicker({ text, onAppend }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(true)
   const [query, setQuery] = useState('')
 
   const filtered = useMemo(() => {
