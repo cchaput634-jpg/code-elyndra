@@ -6,6 +6,7 @@ import DesignSidebar from './components/DesignSidebar.jsx'
 import FillSidebar from './components/FillSidebar.jsx'
 import Library from './components/Library.jsx'
 import { pageSize, DEFAULT_BG } from './lib/constants.js'
+import { reflowOverflowIfNeeded } from './lib/overflowSplit.js'
 import { canvasToExport, triggerBlobDownload } from '../utils/convert.js'
 import './preset.css'
 import {
@@ -173,6 +174,22 @@ export default function PresetView() {
     setPageIndex(idx)
     setSelectedId(null)
     pageWrapRefs.current[idx]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  const handleFillValue = (elId, newVal) => {
+    const reflow = reflowOverflowIfNeeded(pages, values, elId, newVal)
+    if (reflow) {
+      setDoc({
+        ...doc,
+        pages: reflow.pages,
+        background: reflow.pages[0]?.background ?? null,
+        elements: reflow.pages[0]?.elements || [],
+      })
+      setValues(reflow.values)
+      setPageIndex(reflow.lastPageIndex)
+      return
+    }
+    setValues({ ...values, [elId]: newVal })
   }
 
   const handleAddPage = () => {
@@ -648,7 +665,7 @@ export default function PresetView() {
                           setSelectedId(elId)
                         }}
                         onChange={(elId, patch) => patchElementOnPage(idx, elId, patch)}
-                        onFillChange={(elId, v) => setValues({ ...values, [elId]: v })}
+                        onFillChange={handleFillValue}
                         onAddElement={(partial) => addElementOnPage(idx, partial)}
                         canvasRef={(el) => {
                           canvasRefs.current[idx] = el
@@ -675,7 +692,7 @@ export default function PresetView() {
                 pageIndex={safePageIndex}
                 pageCount={pages.length}
                 values={values}
-                onFill={(id, v) => setValues({ ...values, [id]: v })}
+                onFill={handleFillValue}
                 onSaveInstance={handleSaveInstance}
                 onDownload={handleDownload}
                 onSaveToFolder={handleSaveToFolder}
