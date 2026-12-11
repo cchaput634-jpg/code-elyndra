@@ -1,4 +1,6 @@
 export default function Library({
+  title = 'Vos presets',
+  newLabel = '+ Nouveau preset',
   presets,
   instances,
   onNew,
@@ -11,9 +13,9 @@ export default function Library({
   return (
     <div className="library">
       <div className="lib-head">
-        <h2>Vos presets</h2>
+        <h2>{title}</h2>
         <button type="button" className="btn primary" onClick={onNew}>
-          + Nouveau preset
+          {newLabel}
         </button>
       </div>
 
@@ -21,29 +23,36 @@ export default function Library({
         <p className="subtle">Aucun preset pour le moment.</p>
       ) : (
         <ul className="lib-grid">
-          {presets.map((p) => (
-            <li key={p.id} className="lib-card">
-              <h3>{p.name || '(sans nom)'}</h3>
-              <p className="subtle">
-                {p.elements.length} élément{p.elements.length > 1 ? 's' : ''}
-              </p>
-              <div className="row">
-                <button type="button" className="btn" onClick={() => onFillPreset(p.id)}>
-                  Remplir
-                </button>
-                <button type="button" className="btn" onClick={() => onOpenPreset(p.id)}>
-                  Modifier
-                </button>
-                <button
-                  type="button"
-                  className="link danger"
-                  onClick={() => onDeletePreset(p.id)}
-                >
-                  Supprimer
-                </button>
-              </div>
-            </li>
-          ))}
+          {presets.map((p) => {
+            const pageCount = Array.isArray(p.pages) && p.pages.length > 0 ? p.pages.length : 1
+            const elCount = Array.isArray(p.pages)
+              ? p.pages.reduce((sum, pg) => sum + (pg.elements?.length || 0), 0)
+              : p.elements?.length || 0
+            return (
+              <li key={p.id} className="lib-card">
+                <h3>{p.name || '(sans nom)'}</h3>
+                <p className="subtle">
+                  {pageCount > 1 ? `${pageCount} pages · ` : ''}
+                  {elCount} élément{elCount > 1 ? 's' : ''}
+                </p>
+                <div className="row">
+                  <button type="button" className="btn" onClick={() => onFillPreset(p.id)}>
+                    Remplir
+                  </button>
+                  <button type="button" className="btn" onClick={() => onOpenPreset(p.id)}>
+                    Modifier
+                  </button>
+                  <button
+                    type="button"
+                    className="link danger"
+                    onClick={() => onDeletePreset(p.id)}
+                  >
+                    Supprimer
+                  </button>
+                </div>
+              </li>
+            )
+          })}
         </ul>
       )}
 

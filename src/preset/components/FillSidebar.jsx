@@ -66,6 +66,8 @@ function SignatureFontPicker({ currentFont, onPick }) {
 
 export default function FillSidebar({
   doc,
+  pageIndex = 0,
+  pageCount = 1,
   values,
   onFill,
   onSaveInstance,
@@ -84,11 +86,14 @@ export default function FillSidebar({
     <aside className="sidebar">
       <section className="side-block">
         <h3>Preset</h3>
-        <p className="subtle">{doc.name || '(sans nom)'}</p>
+        <p className="subtle">
+          {doc.name || '(sans nom)'}
+          {pageCount > 1 ? ` · Page ${pageIndex + 1}/${pageCount}` : ''}
+        </p>
       </section>
 
       <section className="side-block">
-        <h3>Champs</h3>
+        <h3>Champs{pageCount > 1 ? ` (Page ${pageIndex + 1})` : ''}</h3>
         {zones.length === 0 ? (
           <p className="subtle">Ce preset ne contient aucune zone à remplir.</p>
         ) : (

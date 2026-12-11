@@ -4,6 +4,36 @@ export function uid() {
   return Math.random().toString(36).slice(2, 10)
 }
 
+export function normalizePages(doc, defaultBg = '/bg-parchemin.jpg') {
+  if (Array.isArray(doc?.pages) && doc.pages.length > 0) {
+    return doc.pages.map((p, idx) => ({
+      id: p.id || `p-${idx}`,
+      background: p.background !== undefined ? p.background : (doc.background ?? defaultBg),
+      elements: Array.isArray(p.elements) ? p.elements : [],
+    }))
+  }
+  return [
+    {
+      id: 'p-0',
+      background: doc?.background !== undefined ? doc.background : defaultBg,
+      elements: Array.isArray(doc?.elements) ? doc.elements : [],
+    },
+  ]
+}
+
+// Clones a page with fresh element IDs so duplicating a page (in design or fill)
+// creates independent editable/fillable zones.
+export function clonePageWithFreshIds(page) {
+  return {
+    id: `p-${uid()}`,
+    background: page.background,
+    elements: (page.elements || []).map((el) => ({
+      ...structuredClone(el),
+      id: `${el.kind?.slice(0, 1) || 'e'}-${uid()}`,
+    })),
+  }
+}
+
 // Fill values can be either a plain string, an object { text, font }
 // (used when the filler picks a different font than the designer set),
 // or { kind: 'image', src, text?, font? } when a text zone is switched to image mode.
@@ -43,10 +73,16 @@ export const EXTRA_SIGNATURE_FONTS = [
 export const ALL_SIGNATURE_FONTS = [...SIGNATURE_FONTS, ...EXTRA_SIGNATURE_FONTS]
 
 function mapPresetRow(r) {
+  const doc = r.doc || {}
+  const pages = normalizePages(doc)
   return {
-    ...(r.doc || {}),
+    ...doc,
     id: r.id,
     name: r.name,
+    scope: doc.scope || 'general',
+    pages,
+    background: pages[0]?.background ?? doc.background ?? null,
+    elements: pages[0]?.elements || [],
     createdAt: r.created_at ? new Date(r.created_at).getTime() : Date.now(),
     updatedAt: r.updated_at ? new Date(r.updated_at).getTime() : Date.now(),
   }
@@ -84,8 +120,15 @@ export async function getPreset(id) {
 
 export async function savePreset(preset) {
   const { id, name, createdAt: _c, updatedAt: _u, ...rest } = preset
-  // Strip the id/name from the doc payload since they live as columns.
-  const doc = { ...rest }
+  const pages = normalizePages(rest)
+  // Keep top-level background/elements synced with page 0 for backward compat.
+  const doc = {
+    ...rest,
+    scope: rest.scope || 'general',
+    pages,
+    background: pages[0]?.background ?? null,
+    elements: pages[0]?.elements || [],
+  }
   const row = {
     id,
     name,
@@ -94,7 +137,7 @@ export async function savePreset(preset) {
   }
   const { error } = await supabase.from('presets').upsert(row, { onConflict: 'id' })
   if (error) console.error('savePreset', error)
-  return preset
+  return { ...preset, ...doc }
 }
 
 export async function deletePreset(id) {
