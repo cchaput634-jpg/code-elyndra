@@ -499,6 +499,9 @@
 .preset-root .field textarea:focus,
 .preset-root .field select:focus {
   border-color: var(--p-accent);
+  background: var(--p-input-bg);
+  color: var(--p-text);
+  box-shadow: 0 0 0 2px rgba(198, 151, 72, 0.2);
 }
 
 .preset-root .row { display: flex; gap: 8px; align-items: flex-end; }
@@ -1171,6 +1174,92 @@
 .preset-root .folder-picker-path {
   font-size: 10px;
   color: var(--p-text-mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Destination folder picker in FillSidebar ---- */
+
+.preset-root .dest-status-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.preset-root .dest-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  color: var(--p-text-mute);
+  border: 1px solid var(--p-panel-br);
+  border-radius: 99px;
+  padding: 3px 8px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.preset-root .dest-filter-pill:hover {
+  border-color: var(--p-accent);
+  color: var(--p-accent-soft);
+}
+
+.preset-root .dest-filter-pill.on {
+  border-color: var(--p-accent);
+  background: rgba(198, 151, 72, 0.18);
+  color: var(--p-accent-soft);
+}
+
+.preset-root .dest-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.preset-root .dest-folder-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 170px;
+  overflow-y: auto;
+  padding: 5px;
+  background: var(--p-input-bg);
+  border: 1px solid var(--p-panel-br);
+  border-radius: 3px;
+}
+
+.preset-root .dest-folder-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: var(--p-text);
+  border: 1px solid transparent;
+  border-radius: 2px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.preset-root .dest-folder-item:hover {
+  background: rgba(198, 151, 72, 0.12);
+  border-color: rgba(198, 151, 72, 0.35);
+}
+
+.preset-root .dest-folder-item.on {
+  background: rgba(198, 151, 72, 0.22);
+  border-color: var(--p-accent);
+  color: var(--p-accent-soft);
+  font-weight: 600;
+}
+
+.preset-root .dest-folder-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -11,7 +11,7 @@ import {
   isImageValue,
   valueImage,
 } from '../lib/presets.js'
-import { pathTo } from '../../folders/lib/storage.js'
+import { FOLDER_STATUSES, pathTo } from '../../folders/lib/storage.js'
 import { EXPORT_FORMATS, formatMeta } from '../../utils/convert.js'
 import FolderImagePicker from './FolderImagePicker.jsx'
 
@@ -142,14 +142,39 @@ export default function FillSidebar({
   onDownload,
   onSaveToFolder,
   folders = [],
+  folderStatuses = {},
   instanceName,
   setInstanceName,
 }) {
   const [folderId, setFolderId] = useState('')
+  const [folderSearch, setFolderSearch] = useState('')
+  const [folderStatusFilter, setFolderStatusFilter] = useState('all')
   const [exportFormat, setExportFormat] = useState('pdf')
   const [pickerTarget, setPickerTarget] = useState(null) // { onPick: (src) => void }
   const zones = doc.elements.filter((e) => e.kind === 'zone' || e.kind === 'image-zone')
   const currentFormat = formatMeta(exportFormat)
+
+  const filteredFolders = useMemo(() => {
+    const q = normalize(folderSearch.trim())
+    return folders
+      .map((f) => {
+        const path = pathTo(f.id, folders)
+          .map((p) => p.name)
+          .join(' › ')
+        const status = folderStatuses[f.id] || 'autre'
+        const statusDef =
+          FOLDER_STATUSES.find((s) => s.id === status) || FOLDER_STATUSES[0]
+        return { ...f, path, status, statusDef }
+      })
+      .filter((f) => {
+        if (folderStatusFilter !== 'all' && f.status !== folderStatusFilter) {
+          return false
+        }
+        if (q && !normalize(f.path).includes(q)) return false
+        return true
+      })
+      .sort((a, b) => a.path.localeCompare(b.path, 'fr'))
+  }, [folders, folderStatuses, folderSearch, folderStatusFilter])
 
   return (
     <aside className="sidebar">
@@ -377,26 +402,66 @@ export default function FillSidebar({
 
       <section className="side-block">
         <h3>Envoyer dans un dossier</h3>
-        <label className="field">
-          <span>Dossier de destination</span>
-          <select value={folderId} onChange={(e) => setFolderId(e.target.value)}>
-            <option value="">— Choisir un dossier —</option>
-            <option value="__root__">Racine (Dossiers)</option>
-            {folders.map((f) => {
-              const path = pathTo(f.id, folders)
-                .map((p) => p.name)
-                .join(' › ')
-              return (
-                <option key={f.id} value={f.id}>
-                  {path}
-                </option>
-              )
-            })}
-          </select>
-        </label>
+        <div className="field">
+          <span>Rechercher un dossier</span>
+          <input
+            type="text"
+            value={folderSearch}
+            onChange={(e) => setFolderSearch(e.target.value)}
+            placeholder="Nom du dossier…"
+          />
+        </div>
+        <div className="dest-status-filters" role="group" aria-label="Filtrer par statut">
+          <button
+            type="button"
+            className={`dest-filter-pill ${folderStatusFilter === 'all' ? 'on' : ''}`}
+            onClick={() => setFolderStatusFilter('all')}
+          >
+            Tous
+          </button>
+          {FOLDER_STATUSES.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className={`dest-filter-pill ${folderStatusFilter === s.id ? 'on' : ''}`}
+              onClick={() => setFolderStatusFilter(s.id)}
+            >
+              <span className="dest-dot" style={{ background: s.color }} />
+              {s.label}
+            </button>
+          ))}
+        </div>
+        <div className="dest-folder-list" role="listbox" aria-label="Dossier de destination">
+          {folderStatusFilter === 'all' && !folderSearch.trim() ? (
+            <button
+              type="button"
+              className={`dest-folder-item ${folderId === '__root__' ? 'on' : ''}`}
+              onClick={() => setFolderId('__root__')}
+            >
+              <span className="dest-dot" style={{ background: '#c69748' }} />
+              <span>Racine (Dossiers)</span>
+            </button>
+          ) : null}
+          {filteredFolders.length === 0 ? (
+            <div className="charges-empty">Aucun dossier trouvé.</div>
+          ) : (
+            filteredFolders.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                className={`dest-folder-item ${folderId === f.id ? 'on' : ''}`}
+                onClick={() => setFolderId(f.id)}
+                title={`${f.path} (${f.statusDef.label})`}
+              >
+                <span className="dest-dot" style={{ background: f.statusDef.color }} />
+                <span className="dest-folder-name">{f.path}</span>
+              </button>
+            ))
+          )}
+        </div>
         <button
           type="button"
-          className="btn"
+          className="btn primary"
           disabled={!folderId}
           onClick={() => onSaveToFolder?.(folderId, exportFormat)}
         >

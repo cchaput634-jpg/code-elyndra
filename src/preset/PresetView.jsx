@@ -22,7 +22,7 @@ import {
   savePreset,
   uid,
 } from './lib/presets.js'
-import { addDocument, listFolders } from '../folders/lib/storage.js'
+import { addDocument, listFolderStatuses, listFolders } from '../folders/lib/storage.js'
 import { useUi } from '../components/ToastContext.jsx'
 
 function emptyPage(background = DEFAULT_BG) {
@@ -72,6 +72,7 @@ export default function PresetView() {
   const [busy, setBusy] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [folders, setFolders] = useState([])
+  const [folderStatuses, setFolderStatuses] = useState({})
   const [zoom, setZoom] = useState(DEFAULT_ZOOM)
   const canvasRefs = useRef([])
   const pageWrapRefs = useRef([])
@@ -89,7 +90,10 @@ export default function PresetView() {
 
   useEffect(() => {
     if (view === 'fill') {
-      listFolders().then(setFolders)
+      Promise.all([listFolders(), listFolderStatuses()]).then(([f, s]) => {
+        setFolders(f)
+        setFolderStatuses(s)
+      })
     }
   }, [view])
 
@@ -877,6 +881,7 @@ export default function PresetView() {
                 onDownload={handleDownload}
                 onSaveToFolder={handleSaveToFolder}
                 folders={folders}
+                folderStatuses={folderStatuses}
                 instanceName={instanceName}
                 setInstanceName={setInstanceName}
               />
