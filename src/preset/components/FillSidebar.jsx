@@ -23,9 +23,12 @@ const ALL_ARTICLES = SECTIONS.flatMap((sec) =>
   })),
 )
 
-function ChargesPicker({ text, onAppend }) {
+const VERDICT_CHOICES = ['Coupable', 'Non coupable', 'Relaxé', 'Classé sans suite']
+
+function ChargesPicker({ text, onAppend, verdictMode = false }) {
   const [open, setOpen] = useState(true)
   const [query, setQuery] = useState('')
+  const [verdict, setVerdict] = useState(VERDICT_CHOICES[0])
 
   const filtered = useMemo(() => {
     const q = normalize(query.trim())
@@ -46,19 +49,35 @@ function ChargesPicker({ text, onAppend }) {
       </button>
       {open ? (
         <div className="charges-picker-box">
+          {verdictMode ? (
+            <div className="dest-status-filters" role="group" aria-label="Verdict à insérer">
+              {VERDICT_CHOICES.map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  className={`dest-filter-pill ${verdict === v ? 'on' : ''}`}
+                  onClick={() => setVerdict(v)}
+                >
+                  {v}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <input
             type="text"
             className="charges-search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filtrer par code (ex. D01, P03) ou mot-clé…"
+            placeholder="Filtrer par code (ex. D01, J03) ou mot-clé…"
           />
           <div className="charges-list">
             {filtered.length === 0 ? (
               <div className="charges-empty">Aucun article trouvé.</div>
             ) : (
               filtered.map((a) => {
-                const line = `- ${a.code} : ${a.titre}`
+                const line = verdictMode
+                  ? `${a.code} : ${verdict}`
+                  : `- ${a.code} : ${a.titre}`
                 const already = text.includes(a.code)
                 return (
                   <button
@@ -69,6 +88,9 @@ function ChargesPicker({ text, onAppend }) {
                     title={`${a.sectionTitle} — ${a.description || ''}`}
                   >
                     <strong>{a.code}</strong> — {a.titre}
+                    {verdictMode ? (
+                      <span className="charges-verdict-hint"> ({verdict})</span>
+                    ) : null}
                   </button>
                 )
               })
@@ -245,10 +267,14 @@ export default function FillSidebar({
             const currentFont = valueFont(current) || z.font
             const isSignature = ALL_SIGNATURE_FONTS.includes(z.font)
             const normLabel = normalize(z.label || '')
+            const isVerdictZone = normLabel.includes('verdict')
             const isChargesZone =
+              isVerdictZone ||
               normLabel.includes('accusation') ||
               normLabel.includes('chef') ||
-              normLabel.includes('infraction')
+              normLabel.includes('infraction') ||
+              normLabel.includes('code') ||
+              normLabel.includes('article')
 
             const setText = (newText) => {
               const font = valueFont(current)
@@ -349,7 +375,11 @@ export default function FillSidebar({
                       onChange={(e) => setText(e.target.value)}
                     />
                     {isChargesZone ? (
-                      <ChargesPicker text={text} onAppend={appendChargeLine} />
+                      <ChargesPicker
+                        text={text}
+                        onAppend={appendChargeLine}
+                        verdictMode={isVerdictZone}
+                      />
                     ) : null}
                     {isSignature ? (
                       <SignatureFontPicker currentFont={currentFont} onPick={setFont} />

@@ -1024,6 +1024,12 @@
   color: var(--p-accent-soft);
 }
 
+.preset-root .charges-verdict-hint {
+  color: var(--p-accent-soft);
+  font-style: italic;
+  font-size: 11px;
+}
+
 .preset-root .charges-empty {
   color: var(--p-text-mute);
   font-size: 12px;
