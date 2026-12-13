@@ -25,9 +25,9 @@
   justify-content: space-between;
   gap: 10px;
   padding: 10px 14px;
-  background: var(--stage-bg-2);
-  border: 1px solid rgba(201, 165, 95, 0.35);
-  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(16, 19, 27, 0.82), rgba(10, 12, 17, 0.9));
+  border: 1px solid var(--gold-inlay-border);
+  box-shadow: var(--gold-inlay-shadow);
 }
 
 .treasury-root .week-nav,
@@ -113,9 +113,10 @@
 
 .treasury-root .kpi-card {
   padding: 14px 16px;
-  background: var(--stage-bg-2);
-  border: 1px solid rgba(201, 165, 95, 0.3);
-  border-radius: 4px;
+  background: linear-gradient(165deg, rgba(16, 19, 27, 0.84), rgba(10, 12, 17, 0.92));
+  border: 1px solid var(--gold-inlay-border);
+  box-shadow: var(--gold-inlay-shadow);
+  border-radius: 2px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -159,9 +160,10 @@
 }
 
 .treasury-root .t-panel {
-  background: var(--stage-bg-2);
-  border: 1px solid rgba(201, 165, 95, 0.35);
-  border-radius: 4px;
+  background: linear-gradient(165deg, rgba(16, 19, 27, 0.84), rgba(10, 12, 17, 0.92));
+  border: 1px solid var(--gold-inlay-border);
+  box-shadow: var(--gold-inlay-shadow);
+  border-radius: 2px;
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -178,11 +180,15 @@
 .treasury-root .t-panel-head h3 {
   margin: 0;
   font-family: 'Cinzel', serif;
-  font-weight: 500;
+  font-weight: 600;
   font-size: 14px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--t-accent-soft);
+  background: var(--gold-text-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.95));
 }
 
 /* Expense presets */

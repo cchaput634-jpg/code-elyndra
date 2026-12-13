@@ -25,10 +25,9 @@
   gap: 4px;
   align-items: center;
   padding: 10px 14px;
-  background: var(--stage-bg-2);
-  border: none;
-  border-bottom: 1px solid rgba(200, 200, 230, 0.12);
-  border-radius: 0;
+  background: linear-gradient(180deg, rgba(16, 19, 27, 0.82), rgba(10, 12, 17, 0.9));
+  border: 1px solid var(--gold-inlay-border);
+  box-shadow: var(--gold-inlay-shadow);
 }
 
 .folders-root .busy {
@@ -73,6 +72,10 @@
   flex-wrap: wrap;
   gap: 12px;
   align-items: center;
+  padding: 12px 14px;
+  background: linear-gradient(180deg, rgba(16, 19, 27, 0.82), rgba(10, 12, 17, 0.9));
+  border: 1px solid var(--gold-inlay-border);
+  box-shadow: var(--gold-inlay-shadow);
 }
 
 .folders-root .new-folder {
@@ -120,11 +123,12 @@
 .folders-root .folders-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 12px;
+  gap: 14px;
   min-height: 200px;
-  padding: 12px 4px;
-  background: var(--stage-bg-2);
-  border: none;
+  padding: 16px;
+  background: rgba(11, 13, 19, 0.72);
+  border: 1px solid var(--gold-inlay-border);
+  box-shadow: var(--gold-inlay-shadow);
 }
 
 .folders-root .empty {
@@ -140,9 +144,10 @@
 }
 
 .folders-root .tile {
-  background: var(--stage-bg-2);
-  border: 1px solid rgba(201, 165, 95, 0.35);
-  border-radius: 4px;
+  background: linear-gradient(165deg, rgba(18, 21, 30, 0.88), rgba(11, 13, 19, 0.94));
+  border: 1px solid var(--gold-inlay-border);
+  box-shadow: var(--gold-inlay-shadow);
+  border-radius: 2px;
   padding: 14px 12px;
   display: flex;
   flex-direction: column;

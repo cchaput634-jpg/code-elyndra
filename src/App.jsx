@@ -24,7 +24,12 @@ export default function App() {
       <div className="app">
         <header className="app-header">
           <div className="brand">
-            <span className="sigil">❖</span>
+            <img
+              className="brand-logo"
+              src="/asset-balance-justice.png"
+              alt="Balance de la Justice"
+              draggable={false}
+            />
             <h1>Code pénal d'Elyndra</h1>
           </div>
           <nav className="tabs">

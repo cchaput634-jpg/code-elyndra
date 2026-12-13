@@ -10,9 +10,18 @@
   --gold-soft: #e7c577;
   --azure: #1d3a7a;
   --azure-deep: #0b1c44;
-  --stage-bg-1: #050a1a;
-  --stage-bg-2: #0a1838;
-  --stage-bg-3: #071024;
+  --stage-bg-1: #0a0c12;
+  --stage-bg-2: rgba(13, 16, 23, 0.84);
+  --stage-bg-3: #141824;
+  --gold-inlay-border: rgba(212, 168, 84, 0.48);
+  --gold-inlay-shadow:
+    inset 0 1px 0 rgba(255, 236, 178, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.9),
+    inset 0 0 0 3px rgba(10, 12, 17, 0.62),
+    inset 0 0 0 4px rgba(198, 151, 72, 0.14),
+    0 10px 26px rgba(0, 0, 0, 0.52);
+  --gold-metal: linear-gradient(180deg, #f8e2a2 0%, #d4a348 52%, #a87624 100%);
+  --gold-text-grad: linear-gradient(180deg, #fff5cf 0%, #f0cd79 28%, #b9842b 58%, #e6c06a 82%, #fff0be 100%);
   --star: #cfe0ff;
   --tab-pending: #ede1c0;
 
@@ -31,13 +40,28 @@ html, body, #root {
 body {
   font-family: var(--serif-body);
   color: var(--ink);
-  background: var(--stage-bg-2);
+  background-color: #0b0d13;
+  background-image:
+    radial-gradient(ellipse 80% 42% at 50% 0%, rgba(226, 184, 98, 0.13), transparent 70%),
+    linear-gradient(180deg, rgba(8, 10, 14, 0.22), rgba(8, 10, 14, 0.48)),
+    url('/bg-marble-dark.jpg');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
   min-height: 100%;
   overflow-x: hidden;
 }
 
+/* Engraved Justice Scales watermark subtly visible on the dark marble */
 body::before {
-  content: none;
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: url('/asset-balance-justice.png') center 58% / min(420px, 50vw) no-repeat;
+  opacity: 0.065;
+  filter: brightness(2.1) sepia(0.8) saturate(1.4);
 }
 
 .app {
@@ -46,26 +70,47 @@ body::before {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  padding: 14px clamp(14px, 3vw, 36px);
+  padding: 16px clamp(16px, 3vw, 38px) 28px;
   color: var(--parchment);
 }
 
 .app-header {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  padding-bottom: 12px;
-  background: var(--stage-bg-2);
-  border-bottom: 1px solid rgba(201, 165, 95, 0.35);
-  margin-bottom: 14px;
+  gap: 14px;
+  padding: 12px 18px 16px;
+  background: linear-gradient(180deg, rgba(16, 19, 27, 0.78), rgba(10, 12, 17, 0.84));
+  border: 1px solid var(--gold-inlay-border);
+  box-shadow: var(--gold-inlay-shadow);
+  margin-bottom: 18px;
+}
+
+.app-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, #8c6220 15%, #f5da92 50%, #8c6220 85%, transparent 100%);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.9);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+}
+
+.brand-logo {
+  width: 48px;
+  height: 40px;
+  object-fit: contain;
+  filter: brightness(1.65) sepia(0.65) saturate(1.5) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.95));
+  user-select: none;
 }
 
 .sigil {
@@ -76,11 +121,18 @@ body::before {
 
 .brand h1 {
   font-family: var(--display);
-  font-weight: 600;
-  font-size: clamp(18px, 2vw, 24px);
+  font-weight: 700;
+  font-size: clamp(18px, 2vw, 25px);
   margin: 0;
-  letter-spacing: 0.04em;
-  color: var(--gold-soft);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: var(--gold-text-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter:
+    drop-shadow(0 2px 1px rgba(0, 0, 0, 0.95))
+    drop-shadow(0 -1px 0 rgba(255, 240, 185, 0.16));
 }
 
 .brand p {
@@ -100,35 +152,41 @@ body::before {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: transparent;
-  color: rgba(237, 225, 192, 0.78);
-  border: 1px solid rgba(201, 165, 95, 0.4);
+  background: rgba(12, 14, 20, 0.65);
+  color: #cfc3a8;
+  border: 1px solid rgba(198, 151, 72, 0.34);
   padding: 7px 14px;
   font-family: var(--display);
-  font-size: 13px;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  border-radius: 3px;
+  border-radius: 2px;
   cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 236, 178, 0.12), 0 2px 6px rgba(0, 0, 0, 0.55);
   transition: all 0.2s ease;
 }
 
 .tab-icon {
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1;
 }
 
 .tab:hover {
-  color: var(--gold-soft);
-  border-color: var(--gold-2);
-  background: rgba(201, 165, 95, 0.08);
+  color: #f6df9e;
+  border-color: rgba(231, 197, 119, 0.65);
+  background: rgba(198, 151, 72, 0.12);
 }
 
 .tab.active {
-  color: var(--stage-bg-1);
-  background: linear-gradient(180deg, var(--gold-soft), var(--gold-2));
-  border-color: var(--gold-2);
-  box-shadow: 0 0 20px rgba(230, 190, 120, 0.25);
+  color: #14110b;
+  background: var(--gold-metal);
+  border-color: #fff0be;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -1px 0 rgba(90, 58, 10, 0.8),
+    0 4px 16px rgba(212, 163, 72, 0.35);
+  text-shadow: 0 1px 0 rgba(255, 240, 190, 0.45);
 }
 
 .app-main {
@@ -630,10 +688,10 @@ body::before {
   gap: 14px;
   align-items: flex-end;
   padding: 20px;
-  background: rgba(8, 16, 40, 0.65);
-  border: 1px solid rgba(100, 150, 230, 0.28);
-  border-radius: 4px;
-  backdrop-filter: blur(6px);
+  background: linear-gradient(165deg, rgba(16, 19, 27, 0.84), rgba(10, 12, 17, 0.9));
+  border: 1px solid var(--gold-inlay-border);
+  box-shadow: var(--gold-inlay-shadow);
+  border-radius: 2px;
 }
 
 .field {
@@ -866,22 +924,23 @@ mark {
 
 .result-copy {
   margin-left: auto;
-  background: transparent;
-  color: rgba(237, 225, 192, 0.72);
-  border: 1px solid rgba(201, 165, 95, 0.35);
-  border-radius: 3px;
+  background: rgba(15, 19, 32, 0.08);
+  color: var(--ink-soft);
+  border: 1px solid rgba(169, 121, 47, 0.55);
+  border-radius: 2px;
   padding: 2px 9px;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 11px;
+  font-weight: 600;
   letter-spacing: 0.04em;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .result-copy:hover {
-  color: var(--gold-soft);
-  border-color: var(--gold-2);
-  background: rgba(198, 151, 72, 0.12);
+  color: #f6df9e;
+  border-color: var(--gold);
+  background: #141722;
 }
 
 /* ============ GLOBAL TOASTS & CONFIRM MODAL ============ */

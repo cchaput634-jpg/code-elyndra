@@ -16,9 +16,9 @@
   align-items: center;
   gap: 14px;
   padding: 10px 14px;
-  background: var(--stage-bg-2);
-  border: 1px solid rgba(201, 165, 95, 0.35);
-  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(16, 19, 27, 0.82), rgba(10, 12, 17, 0.9));
+  border: 1px solid var(--gold-inlay-border);
+  box-shadow: var(--gold-inlay-shadow);
 }
 
 .notes-add {
@@ -331,9 +331,9 @@
   padding: 16px;
   min-height: 60vh;
   align-content: start;
-  border: 1px solid rgba(201, 165, 95, 0.35);
-  border-radius: 4px;
-  background: var(--stage-bg-2);
+  border: 1px solid var(--gold-inlay-border);
+  box-shadow: var(--gold-inlay-shadow);
+  background: rgba(11, 13, 19, 0.72);
 }
 
 .notes-grid-card {
