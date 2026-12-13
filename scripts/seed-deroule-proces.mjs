@@ -119,43 +119,15 @@ function buildDoc() {
 
     sep({ y: 494, w: 400 }),
 
-    // Section Questions
+    // Section Déroulé des faits (avant les Questions)
     text({
-      text: 'QUESTIONS',
+      text: 'DÉROULÉ DES FAITS',
       x: M, y: 536, w: INNER_W, h: 36,
       font: 'cinzel', fontSize: 22, bold: true, align: 'center',
     }),
-
-    text({
-      text: 'Personne interrogée :',
-      x: M, y: 584, w: 360, h: 26,
-      font: 'eb-garamond', fontSize: 16, bold: true,
-    }),
     zone({
-      label: 'Personne interrogée (nom)',
-      x: M, y: 610, w: 360, h: 34,
-      font: 'eb-garamond', fontSize: 16,
-    }),
-
-    text({
-      text: 'Statut :',
-      x: M + 378, y: 584, w: INNER_W - 378, h: 26,
-      font: 'eb-garamond', fontSize: 16, bold: true,
-    }),
-    zone({
-      label: 'Statut (Accusé / Témoin / Victime / Autre)',
-      x: M + 378, y: 610, w: INNER_W - 378, h: 34,
-      font: 'eb-garamond', fontSize: 16,
-    }),
-
-    text({
-      text: 'Questions à poser :',
-      x: M, y: 656, w: INNER_W, h: 26,
-      font: 'eb-garamond', fontSize: 16, bold: true,
-    }),
-    zone({
-      label: 'Questions à poser',
-      x: M, y: 684, w: INNER_W, h: 362,
+      label: 'Déroulé des faits',
+      x: M, y: 580, w: INNER_W, h: 466,
       font: 'eb-garamond', fontSize: 16,
     }),
   ]
