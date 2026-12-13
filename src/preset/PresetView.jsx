@@ -769,7 +769,11 @@ export default function PresetView() {
             <div className="page-actions">
               <button type="button" className="page-btn primary" onClick={handleAddPage}>
                 {view === 'fill' && doc.scope === 'procureur' && pages.length >= 2
-                  ? '+ Nouvelle pièce'
+                  ? (pages[1]?.elements || []).some((el) =>
+                      /num[ée]ro\s+de\s+pi[èe]ce/i.test(el.label || ''),
+                    )
+                    ? '+ Nouvelle pièce'
+                    : '+ Nouvelle page (modèle)'
                   : '+ Page vierge'}
               </button>
             </div>
