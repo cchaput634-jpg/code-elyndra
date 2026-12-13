@@ -289,6 +289,7 @@ export default function FoldersView() {
   const [docs, setDocs] = useState([])
   const [statuses, setStatuses] = useState({})
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [currentId, setCurrentId] = useState(null)
   const [preview, setPreview] = useState(null)
   const [converting, setConverting] = useState(null)
@@ -306,15 +307,24 @@ export default function FoldersView() {
   }
 
   const refresh = async () => {
-    const [f, d, s] = await Promise.all([
-      listFolders(),
-      listDocuments(),
-      listFolderStatuses(),
-    ])
-    setFolders(f)
-    setDocs(d)
-    setStatuses(s)
-    setLoading(false)
+    setLoadError('')
+    try {
+      const [f, d, s] = await Promise.all([
+        listFolders(),
+        listDocuments(),
+        listFolderStatuses(),
+      ])
+      setFolders(f)
+      setDocs(d)
+      setStatuses(s)
+    } catch (e) {
+      console.error('FoldersView refresh', e)
+      setLoadError(
+        e?.message || 'Impossible de joindre Supabase (vérifie ta connexion ou un bloqueur).',
+      )
+    } finally {
+      setLoading(false)
+    }
   }
 
   const handleSetStatus = async (folderId, status) => {
@@ -628,6 +638,21 @@ export default function FoldersView() {
       >
         {loading ? (
           <div className="empty">Chargement depuis Supabase…</div>
+        ) : loadError ? (
+          <div className="empty">
+            <span>{loadError}</span>
+            <button
+              type="button"
+              className="btn"
+              style={{ marginLeft: 12 }}
+              onClick={() => {
+                setLoading(true)
+                refresh()
+              }}
+            >
+              Réessayer
+            </button>
+          </div>
         ) : childFolders.length === 0 && childDocs.length === 0 ? (
           searchQuery.trim() || statusFilter !== 'all' ? (
             <div className="empty">
