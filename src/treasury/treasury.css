@@ -26,9 +26,8 @@
   gap: 10px;
   padding: 10px 14px;
   background: var(--stage-bg-2);
-  border: 1px solid var(--gold-border);
-  border-radius: 6px;
-  box-shadow: var(--panel-shadow);
+  border: 1px solid rgba(201, 165, 95, 0.35);
+  border-radius: 4px;
 }
 
 .treasury-root .week-nav,
@@ -115,9 +114,8 @@
 .treasury-root .kpi-card {
   padding: 14px 16px;
   background: var(--stage-bg-2);
-  border: 1px solid var(--gold-border);
-  border-radius: 6px;
-  box-shadow: var(--panel-shadow);
+  border: 1px solid rgba(201, 165, 95, 0.3);
+  border-radius: 4px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -162,9 +160,8 @@
 
 .treasury-root .t-panel {
   background: var(--stage-bg-2);
-  border: 1px solid var(--gold-border);
-  border-radius: 6px;
-  box-shadow: var(--panel-shadow);
+  border: 1px solid rgba(201, 165, 95, 0.35);
+  border-radius: 4px;
   padding: 16px;
   display: flex;
   flex-direction: column;

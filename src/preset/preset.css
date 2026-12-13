@@ -22,14 +22,10 @@
 
 .preset-subnav {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  background: var(--stage-bg-2);
-  border: 1px solid var(--gold-border);
-  border-radius: 6px;
-  box-shadow: var(--panel-shadow);
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--p-panel-br);
   margin-bottom: 16px;
 }
 
@@ -125,17 +121,11 @@
 
 .preset-root .lib-head h2 {
   font-family: 'Cinzel', serif;
-  font-weight: 600;
+  font-weight: 500;
   font-size: 18px;
   letter-spacing: 0.08em;
-  color: var(--marble-ink);
-  border-left: 3px solid var(--p-accent);
-  padding-left: 10px;
+  color: var(--p-accent-soft);
   margin: 0;
-}
-
-.preset-root .library > .subtle {
-  color: var(--marble-ink-soft);
 }
 
 .preset-root .lib-grid {
@@ -149,10 +139,9 @@
 
 .preset-root .lib-card {
   background: var(--stage-bg-2);
-  border: 1px solid var(--gold-border);
-  border-radius: 6px;
+  border: 1px solid rgba(201, 165, 95, 0.35);
+  border-radius: 4px;
   padding: 16px;
-  box-shadow: var(--panel-shadow);
 }
 
 .preset-root .lib-card h3 {
@@ -177,13 +166,11 @@
 
 .preset-root .stage-area {
   overflow: auto;
-  padding: 20px 16px;
+  padding: 16px;
   display: flex;
   align-items: flex-start;
-  background: rgba(14, 18, 30, 0.9);
-  border: 1px solid var(--gold-border);
-  border-radius: 6px;
-  box-shadow: var(--panel-shadow);
+  background: var(--stage-bg-2);
+  border: none;
 }
 
 /* Canvas */
@@ -373,9 +360,8 @@
 
 .preset-root .sidebar {
   background: var(--stage-bg-2);
-  border: 1px solid var(--gold-border);
-  border-radius: 6px;
-  box-shadow: var(--panel-shadow);
+  border: 1px solid rgba(201, 165, 95, 0.35);
+  border-radius: 4px;
   padding: 20px;
   display: flex;
   flex-direction: column;
