@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import BookView from './components/BookView.jsx'
 import SearchView from './components/SearchView.jsx'
 import PresetView from './preset/PresetView.jsx'
 import FoldersView from './folders/FoldersView.jsx'
@@ -8,7 +7,6 @@ import TreasuryView from './treasury/TreasuryView.jsx'
 import { UiProvider } from './components/ToastContext.jsx'
 
 const TABS = [
-  { id: 'book', icon: '⚖', label: 'Code pénal' },
   { id: 'search', icon: '🔎', label: 'Recherche' },
   { id: 'preset', icon: '📜', label: 'Documents' },
   { id: 'folders', icon: '📁', label: 'Dossiers' },
@@ -17,7 +15,7 @@ const TABS = [
 ]
 
 export default function App() {
-  const [tab, setTab] = useState('book')
+  const [tab, setTab] = useState('search')
 
   return (
     <UiProvider>
@@ -50,9 +48,7 @@ export default function App() {
         </header>
 
         <main className="app-main">
-          {tab === 'book' ? (
-            <BookView />
-          ) : tab === 'search' ? (
+          {tab === 'search' ? (
             <SearchView />
           ) : tab === 'preset' ? (
             <PresetView />
