@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Rnd } from 'react-rnd'
 import { pageSize, fontStackOf } from '../lib/constants.js'
 import { valueText, valueFont, isImageValue, valueImage } from '../lib/presets.js'
+import MarkerRedaction from './MarkerRedaction.jsx'
 
 const MIN_FONT_SIZE = 6
 
@@ -55,13 +56,75 @@ export default function Canvas({
   onAddElement,
   canvasRef,
   scale = 0.65,
+  redactions = [],
+  censorMode = false,
+  onAddRedaction,
+  onRemoveRedaction,
 }) {
   const bg = doc.background
   const [pageW, pageH] = pageSize(doc.orientation)
+  const localPageRef = useRef(null)
+  const [draftRect, setDraftRect] = useState(null)
+
+  const setMergedRef = (el) => {
+    localPageRef.current = el
+    if (typeof canvasRef === 'function') canvasRef(el)
+    else if (canvasRef) canvasRef.current = el
+  }
 
   const stageStyle = {
     width: pageW * scale,
     height: pageH * scale,
+  }
+
+  // Drag-to-redact in Censure mode (fill view only)
+  const startCensorDrag = (e) => {
+    if (mode !== 'fill' || !censorMode || e.button !== 0) return
+    const pageEl = localPageRef.current
+    if (!pageEl) return
+    e.preventDefault()
+    e.stopPropagation()
+
+    const rect = pageEl.getBoundingClientRect()
+    const toPage = (clientX, clientY) => ({
+      x: Math.max(0, Math.min(pageW, (clientX - rect.left) / scale)),
+      y: Math.max(0, Math.min(pageH, (clientY - rect.top) / scale)),
+    })
+
+    const origin = toPage(e.clientX, e.clientY)
+    const draftSeed = Math.floor(Math.random() * 1e9)
+    let latest = { x: origin.x, y: origin.y, w: 0, h: 0, seed: draftSeed }
+    setDraftRect(latest)
+
+    const onMove = (ev) => {
+      const cur = toPage(ev.clientX, ev.clientY)
+      latest = {
+        x: Math.min(origin.x, cur.x),
+        y: Math.min(origin.y, cur.y),
+        w: Math.abs(cur.x - origin.x),
+        h: Math.abs(cur.y - origin.y),
+        seed: draftSeed,
+      }
+      setDraftRect(latest)
+    }
+
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+      setDraftRect(null)
+      if (latest.w >= 6 && latest.h >= 4) {
+        onAddRedaction?.({
+          x: Math.round(latest.x),
+          y: Math.round(latest.y),
+          w: Math.round(latest.w),
+          h: Math.round(latest.h),
+          seed: draftSeed,
+        })
+      }
+    }
+
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
   }
 
   const handleDragOver = (e) => {
@@ -136,8 +199,8 @@ export default function Canvas({
   return (
     <div className="canvas-shell" style={stageStyle}>
       <div
-        ref={canvasRef}
-        className="canvas-page"
+        ref={setMergedRef}
+        className={`canvas-page ${mode === 'fill' && censorMode ? 'is-censor-mode' : ''}`}
         style={{
           width: pageW,
           height: pageH,
@@ -170,6 +233,31 @@ export default function Canvas({
             onFill={(v) => onFillChange(el.id, v)}
           />
         ))}
+
+        {/* Censure (feutre noir) layer: rendered in fill & export modes */}
+        {(mode === 'fill' || mode === 'export') &&
+        (redactions.length > 0 || (censorMode && mode === 'fill')) ? (
+          <div
+            className={`censor-layer ${mode === 'fill' && censorMode ? 'is-active' : ''}`}
+            onMouseDown={startCensorDrag}
+          >
+            {redactions.map((r) => (
+              <MarkerRedaction
+                key={r.id}
+                redaction={r}
+                censorMode={censorMode}
+                isExport={mode === 'export'}
+                onRemove={onRemoveRedaction}
+              />
+            ))}
+            {draftRect && draftRect.w >= 3 && draftRect.h >= 3 ? (
+              <MarkerRedaction
+                redaction={{ id: 'draft', ...draftRect }}
+                isPreview
+              />
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </div>
   )

@@ -182,7 +182,17 @@
   gap: 16px;
 }
 
+.preset-root .stage-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
 .preset-root .stage-area {
+  flex: 1;
+  min-height: 0;
   overflow: auto;
   padding: 16px;
   display: flex;
@@ -1269,4 +1279,162 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Floating Censure (felt-tip marker redaction) toolbar in top-left of stage */
+.preset-root .censor-toolbar {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.preset-root .censor-toolbar > * {
+  pointer-events: auto;
+}
+
+.preset-root .censor-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 3px;
+  border: 1px solid var(--gold-inlay-border);
+  background: rgba(11, 13, 19, 0.92);
+  color: var(--p-text);
+  font-family: var(--p-serif);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+  transition: border-color 0.15s, background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.preset-root .censor-btn:hover {
+  border-color: var(--p-accent);
+  color: var(--p-accent-soft);
+}
+
+.preset-root .censor-btn.is-on {
+  border-color: var(--p-accent);
+  background: linear-gradient(180deg, rgba(28, 22, 12, 0.96), rgba(14, 11, 7, 0.96));
+  color: var(--p-accent-soft);
+  box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.45), 0 8px 24px rgba(0, 0, 0, 0.65);
+}
+
+.preset-root .censor-sub-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.preset-root .censor-mini-btn {
+  padding: 4px 8px;
+  border-radius: 3px;
+  border: 1px solid rgba(198, 151, 72, 0.3);
+  background: rgba(11, 13, 19, 0.88);
+  color: var(--p-text-dim);
+  font-size: 11px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+
+.preset-root .censor-mini-btn:hover {
+  border-color: var(--p-accent);
+  color: var(--p-accent-soft);
+}
+
+.preset-root .censor-mini-btn.danger:hover {
+  border-color: #d96b6b;
+  color: #f39a9a;
+}
+
+.preset-root .censor-hint {
+  max-width: 195px;
+  padding: 5px 8px;
+  border-radius: 3px;
+  border: 1px solid rgba(198, 151, 72, 0.25);
+  background: rgba(11, 13, 19, 0.86);
+  color: var(--p-text-mute);
+  font-size: 11px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+/* Redaction overlay layer on the page */
+.preset-root .canvas-page.is-censor-mode {
+  cursor: crosshair;
+  user-select: none;
+}
+
+.preset-root .censor-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+
+.preset-root .censor-layer.is-active {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+.preset-root .censor-stroke {
+  position: absolute;
+  pointer-events: none;
+  transform-origin: center center;
+}
+
+.preset-root .censor-stroke.is-interactive {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.preset-root .censor-stroke.is-interactive:hover {
+  outline: 1.5px dashed rgba(212, 175, 55, 0.85);
+  outline-offset: -3px;
+}
+
+.preset-root .censor-svg {
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.preset-root .censor-remove-btn {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid rgba(212, 175, 55, 0.75);
+  background: #141210;
+  color: #f5d88b;
+  font-size: 14px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s;
+  padding: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+.preset-root .censor-stroke.is-interactive:hover .censor-remove-btn {
+  opacity: 1;
+}
+
+.preset-root .censor-remove-btn:hover {
+  background: #7a1c1c;
+  color: #fff;
+  border-color: #f39a9a;
 }

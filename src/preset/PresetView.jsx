@@ -74,6 +74,7 @@ export default function PresetView() {
   const [folders, setFolders] = useState([])
   const [folderStatuses, setFolderStatuses] = useState({})
   const [zoom, setZoom] = useState(DEFAULT_ZOOM)
+  const [censorMode, setCensorMode] = useState(false)
   const canvasRefs = useRef([])
   const pageWrapRefs = useRef([])
   const stageRef = useRef(null)
@@ -306,6 +307,7 @@ export default function PresetView() {
       if (!ok) return
     }
     setDirty(false)
+    setCensorMode(false)
     if (targetSection) setSection(targetSection)
     setView(targetView)
   }
@@ -348,6 +350,7 @@ export default function PresetView() {
     setInstanceName('')
     setCurrentInstanceId(null)
     setZoom(DEFAULT_ZOOM)
+    setCensorMode(false)
     setDirty(false)
     setView('fill')
   }
@@ -378,6 +381,7 @@ export default function PresetView() {
     setInstanceName(inst.name || '')
     setCurrentInstanceId(inst.id)
     setZoom(DEFAULT_ZOOM)
+    setCensorMode(false)
     setDirty(false)
     setView('fill')
   }
@@ -418,7 +422,7 @@ export default function PresetView() {
     toast.success(`Instance « ${name} » enregistrée.`)
   }
 
-  // Ctrl+S / Cmd+S shortcut to save current preset or instance.
+  // Ctrl+S / Cmd+S shortcut to save current preset or instance, Escape exits Censure mode.
   useEffect(() => {
     if (view !== 'design' && view !== 'fill') return
     const onKeyDown = (e) => {
@@ -426,11 +430,88 @@ export default function PresetView() {
         e.preventDefault()
         if (view === 'design') handleSavePreset()
         else handleSaveInstance()
+      } else if (e.key === 'Escape' && view === 'fill' && censorMode) {
+        setCensorMode(false)
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   })
+
+  const redactionsByPage = values?.__redactions__ || {}
+  const totalRedactions = Object.values(redactionsByPage).reduce(
+    (sum, list) => sum + (Array.isArray(list) ? list.length : 0),
+    0,
+  )
+
+  const handleAddRedaction = (pageId, rect) => {
+    if (!pageId) return
+    setValues((prev) => {
+      const prevMap = prev.__redactions__ || {}
+      const list = Array.isArray(prevMap[pageId]) ? prevMap[pageId] : []
+      return {
+        ...prev,
+        __redactions__: {
+          ...prevMap,
+          [pageId]: [...list, { id: `c-${uid()}`, ...rect, createdAt: Date.now() }],
+        },
+      }
+    })
+    setDirty(true)
+  }
+
+  const handleRemoveRedaction = (pageId, redId) => {
+    if (!pageId) return
+    setValues((prev) => {
+      const prevMap = prev.__redactions__ || {}
+      const list = Array.isArray(prevMap[pageId]) ? prevMap[pageId] : []
+      const nextList = list.filter((r) => r.id !== redId)
+      const nextMap = { ...prevMap }
+      if (nextList.length > 0) nextMap[pageId] = nextList
+      else delete nextMap[pageId]
+      const next = { ...prev }
+      if (Object.keys(nextMap).length > 0) next.__redactions__ = nextMap
+      else delete next.__redactions__
+      return next
+    })
+    setDirty(true)
+  }
+
+  const handleUndoRedaction = () => {
+    let targetPage = null
+    let targetId = null
+    let latestTs = -1
+    for (const [pid, list] of Object.entries(redactionsByPage)) {
+      if (!Array.isArray(list) || list.length === 0) continue
+      const last = list[list.length - 1]
+      const ts = last.createdAt ?? 0
+      if (ts >= latestTs) {
+        latestTs = ts
+        targetPage = pid
+        targetId = last.id
+      }
+    }
+    if (targetPage && targetId) handleRemoveRedaction(targetPage, targetId)
+  }
+
+  const handleClearRedactions = async () => {
+    if (totalRedactions === 0) return
+    if (totalRedactions > 1) {
+      const ok = await askConfirm({
+        title: 'Effacer les censures',
+        message: `Retirer les ${totalRedactions} zones censurées de ce document ?`,
+        confirmLabel: 'Effacer',
+        danger: true,
+      })
+      if (!ok) return
+    }
+    setValues((prev) => {
+      const next = { ...prev }
+      delete next.__redactions__
+      return next
+    })
+    setDirty(true)
+  }
 
   const waitForPaint = () =>
     new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
@@ -784,7 +865,64 @@ export default function PresetView() {
           </div>
 
           <div className="editor">
-            <div className="stage-area" ref={stageRef}>
+            <div className="stage-shell">
+              {view === 'fill' && !exporting ? (
+                <div className="censor-toolbar">
+                  <button
+                    type="button"
+                    className={`censor-btn ${censorMode ? 'is-on' : ''}`}
+                    onClick={() => setCensorMode((v) => !v)}
+                    title={
+                      censorMode
+                        ? 'Désactiver le mode censure (Échap)'
+                        : 'Activer le feutre noir pour censurer une zone'
+                    }
+                  >
+                    <svg
+                      className="censor-icon"
+                      viewBox="0 0 24 24"
+                      width="15"
+                      height="15"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 20h9" />
+                      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                    </svg>
+                    <span>Censure</span>
+                  </button>
+                  {totalRedactions > 0 ? (
+                    <div className="censor-sub-actions">
+                      <button
+                        type="button"
+                        className="censor-mini-btn"
+                        onClick={handleUndoRedaction}
+                        title="Annuler la dernière censure"
+                      >
+                        ↩
+                      </button>
+                      <button
+                        type="button"
+                        className="censor-mini-btn danger"
+                        onClick={handleClearRedactions}
+                        title="Effacer toutes les censures"
+                      >
+                        Effacer ({totalRedactions})
+                      </button>
+                    </div>
+                  ) : null}
+                  {censorMode ? (
+                    <div className="censor-hint">
+                      Glissez sur une zone · Clic droit ou × pour retirer
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+              <div className="stage-area" ref={stageRef}>
               <div className="pages-stack">
                 {pages.map((p, idx) => {
                   const pageDoc = {
@@ -855,10 +993,15 @@ export default function PresetView() {
                           canvasRefs.current[idx] = el
                         }}
                         scale={exporting ? 1 : view === 'fill' ? zoom : DEFAULT_ZOOM}
+                        redactions={redactionsByPage[p.id] || []}
+                        censorMode={view === 'fill' && censorMode}
+                        onAddRedaction={(rect) => handleAddRedaction(p.id, rect)}
+                        onRemoveRedaction={(redId) => handleRemoveRedaction(p.id, redId)}
                       />
                     </div>
                   )
                 })}
+              </div>
               </div>
             </div>
             {view === 'design' ? (
