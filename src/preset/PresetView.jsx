@@ -21,6 +21,8 @@ import {
   saveInstance,
   savePreset,
   uid,
+  valueFont,
+  valueText,
 } from './lib/presets.js'
 import { addDocument, listFolderStatuses, listFolders } from '../folders/lib/storage.js'
 import { useUi } from '../components/ToastContext.jsx'
@@ -187,8 +189,51 @@ export default function PresetView() {
     pageWrapRefs.current[idx]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
+  const isPieceTemplatePage = (p) =>
+    !p?.continuationOf &&
+    (p?.elements || []).some((el) => /num[ée]ro\s+de\s+pi[èe]ce/i.test(el.label || ''))
+
+  const isPieceTitleZone = (el) =>
+    el?.kind === 'zone' && /titre\s*\/\s*sous-titre/i.test(el.label || '')
+
+  const findPiecesListZone = (targetPages) => {
+    for (const p of targetPages) {
+      const hit = (p?.elements || []).find(
+        (el) =>
+          el.kind === 'zone' &&
+          /liste\s+r[ée]capitulative\s+des\s+pi[èe]ces/i.test(el.label || ''),
+      )
+      if (hit) return hit
+    }
+    return null
+  }
+
+  const syncPiecesListValues = (targetPages, targetValues) => {
+    const listZone = findPiecesListZone(targetPages)
+    if (!listZone) return targetValues
+    const titles = []
+    for (const p of targetPages) {
+      if (!isPieceTemplatePage(p)) continue
+      const tz = (p.elements || []).find(isPieceTitleZone)
+      if (!tz) continue
+      const t = valueText(targetValues[tz.id]).trim()
+      if (t) titles.push(t)
+    }
+    const joined = titles.join('\n')
+    const existingFont = valueFont(targetValues[listZone.id])
+    return {
+      ...targetValues,
+      [listZone.id]: existingFont ? { text: joined, font: existingFont } : joined,
+    }
+  }
+
   const handleFillValue = (elId, newVal) => {
     setDirty(true)
+    const editedIsPieceTitle = pages.some(
+      (p) =>
+        isPieceTemplatePage(p) &&
+        (p.elements || []).some((el) => el.id === elId && isPieceTitleZone(el)),
+    )
     const reflow = reflowOverflowIfNeeded(pages, values, elId, newVal)
     if (reflow) {
       setDoc({
@@ -197,16 +242,16 @@ export default function PresetView() {
         background: reflow.pages[0]?.background ?? null,
         elements: reflow.pages[0]?.elements || [],
       })
-      setValues(reflow.values)
+      const nextVals = editedIsPieceTitle
+        ? syncPiecesListValues(reflow.pages, reflow.values)
+        : reflow.values
+      setValues(nextVals)
       setPageIndex(reflow.lastPageIndex)
       return
     }
-    setValues({ ...values, [elId]: newVal })
+    const updated = { ...values, [elId]: newVal }
+    setValues(editedIsPieceTitle ? syncPiecesListValues(pages, updated) : updated)
   }
-
-  const isPieceTemplatePage = (p) =>
-    !p?.continuationOf &&
-    (p?.elements || []).some((el) => /num[ée]ro\s+de\s+pi[èe]ce/i.test(el.label || ''))
 
   const handleAddPage = () => {
     // In Fill mode on a Procureur multi-page preset, "+ Nouvelle pièce" clones
@@ -290,6 +335,7 @@ export default function PresetView() {
       danger: true,
     })
     if (!ok) return
+    const removedWasPiece = isPieceTemplatePage(pages[targetIdx])
     const nextPages = pages.filter((_, idx) => idx !== targetIdx)
     setDoc({
       ...doc,
@@ -297,6 +343,9 @@ export default function PresetView() {
       background: nextPages[0]?.background ?? null,
       elements: nextPages[0]?.elements || [],
     })
+    if (removedWasPiece) {
+      setValues((cur) => syncPiecesListValues(nextPages, cur))
+    }
     setPageIndex((cur) => {
       if (cur > targetIdx) return cur - 1
       return Math.min(cur, nextPages.length - 1)

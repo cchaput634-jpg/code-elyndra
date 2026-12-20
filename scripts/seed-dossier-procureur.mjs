@@ -249,7 +249,7 @@ function buildDoc() {
       font: 'eb-garamond', fontSize: 17, bold: true,
     }),
     zone({
-      label: 'Liste récapitulative des pièces (ex. Pièce n°1 — Déposition...)',
+      label: 'Liste récapitulative des pièces (auto-remplie par les titres)',
       x: M, y: 794, w: INNER_W, h: 256,
       font: 'eb-garamond', fontSize: 15,
     }),
