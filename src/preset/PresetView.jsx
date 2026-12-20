@@ -217,7 +217,7 @@ export default function PresetView() {
       const tz = (p.elements || []).find(isPieceTitleZone)
       if (!tz) continue
       const t = valueText(targetValues[tz.id]).trim()
-      if (t) titles.push(t)
+      if (t) titles.push(t.startsWith('-') ? t : `- ${t}`)
     }
     const joined = titles.join('\n')
     const existingFont = valueFont(targetValues[listZone.id])
