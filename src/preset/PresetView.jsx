@@ -196,6 +196,63 @@ export default function PresetView() {
   const isPieceTitleZone = (el) =>
     el?.kind === 'zone' && /titre\s*\/\s*sous-titre/i.test(el.label || '')
 
+  const isChargesSourceZone = (el) =>
+    el?.kind === 'zone' && /chefs?\s+d['’]accusation/i.test(el.label || '')
+
+  const findJustificationZone = (targetPages) => {
+    for (const p of targetPages) {
+      const hit = (p?.elements || []).find(
+        (el) => el.kind === 'zone' && /justification/i.test(el.label || ''),
+      )
+      if (hit) return hit
+    }
+    return null
+  }
+
+  const extractChargeCodes = (text) => {
+    const seen = new Set()
+    const codes = []
+    for (const rawLine of String(text || '').split(/\r?\n/)) {
+      const m = rawLine.match(/^\s*[-•*]?\s*([A-Z]{1,3}\d{2,3})\b/i)
+      if (m) {
+        const code = m[1].toUpperCase()
+        if (!seen.has(code)) {
+          seen.add(code)
+          codes.push(code)
+        }
+      }
+    }
+    return codes
+  }
+
+  const syncChargeJustificationsValues = (targetPages, targetValues, chargesText) => {
+    const justZone = findJustificationZone(targetPages)
+    if (!justZone) return targetValues
+
+    const existingText = valueText(targetValues[justZone.id])
+    const existingByCode = new Map()
+    const extraLines = []
+    for (const rawLine of String(existingText || '').split(/\r?\n/)) {
+      if (!rawLine.trim()) continue
+      const m = rawLine.match(/^\s*[-•*]?\s*([A-Z]{1,3}\d{2,3})\s*[:\-–]?(.*)$/i)
+      if (m) {
+        const code = m[1].toUpperCase()
+        if (!existingByCode.has(code)) existingByCode.set(code, rawLine)
+      } else {
+        extraLines.push(rawLine)
+      }
+    }
+
+    const codes = extractChargeCodes(chargesText)
+    const nextLines = codes.map((code) => existingByCode.get(code) ?? `- ${code} : `)
+    const joined = [...nextLines, ...extraLines].join('\n')
+    const existingFont = valueFont(targetValues[justZone.id])
+    return {
+      ...targetValues,
+      [justZone.id]: existingFont ? { text: joined, font: existingFont } : joined,
+    }
+  }
+
   const findPiecesListZone = (targetPages) => {
     for (const p of targetPages) {
       const hit = (p?.elements || []).find(
@@ -234,6 +291,17 @@ export default function PresetView() {
         isPieceTemplatePage(p) &&
         (p.elements || []).some((el) => el.id === elId && isPieceTitleZone(el)),
     )
+    const editedIsCharges = pages.some((p) =>
+      (p.elements || []).some((el) => el.id === elId && isChargesSourceZone(el)),
+    )
+    const applyAutoSync = (targetPages, targetVals) => {
+      let nextVals = targetVals
+      if (editedIsPieceTitle) nextVals = syncPiecesListValues(targetPages, nextVals)
+      if (editedIsCharges) {
+        nextVals = syncChargeJustificationsValues(targetPages, nextVals, valueText(newVal))
+      }
+      return nextVals
+    }
     const reflow = reflowOverflowIfNeeded(pages, values, elId, newVal)
     if (reflow) {
       setDoc({
@@ -242,15 +310,12 @@ export default function PresetView() {
         background: reflow.pages[0]?.background ?? null,
         elements: reflow.pages[0]?.elements || [],
       })
-      const nextVals = editedIsPieceTitle
-        ? syncPiecesListValues(reflow.pages, reflow.values)
-        : reflow.values
-      setValues(nextVals)
+      setValues(applyAutoSync(reflow.pages, reflow.values))
       setPageIndex(reflow.lastPageIndex)
       return
     }
     const updated = { ...values, [elId]: newVal }
-    setValues(editedIsPieceTitle ? syncPiecesListValues(pages, updated) : updated)
+    setValues(applyAutoSync(pages, updated))
   }
 
   const handleAddPage = () => {
