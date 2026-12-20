@@ -1,7 +1,7 @@
-// Seed script: inserts the multi-page "Dossier de Jugement" preset into
-// Supabase under scope "procureur".
+// Seed script: updates the multi-page Procureur "Dossier d'Accusation" preset
+// (id: preset-dossier-jugement-procureur) in Supabase under scope "procureur".
+// Preserves the current preset name in Supabase if already renamed by the user.
 // Run with: node scripts/seed-dossier-procureur.mjs
-// Re-runnable: upserts by id.
 
 const SUPABASE_URL = 'https://cnvturhfhcjfxnblzdrw.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_oiZmmtVo_eHXTcwb1VsKQQ_Y0T6YaTg'
@@ -44,6 +44,15 @@ function zone(opts) {
   }
 }
 
+function imageZone(opts) {
+  return {
+    id: id('iz'),
+    kind: 'image-zone',
+    fit: 'contain',
+    ...opts,
+  }
+}
+
 function image(opts) {
   return {
     id: id('i'),
@@ -69,9 +78,12 @@ function sep({ y, w = 420 }) {
 function buildDoc() {
   seq = 0
   const M = 78
-  const INNER_W = 794 - 2 * M
+  const INNER_W = 794 - 2 * M // 638px
+  const LEFT_W = 434
+  const RIGHT_X = M + LEFT_W + 16 // 528
+  const RIGHT_W = INNER_W - LEFT_W - 16 // 188
 
-  // Page 1 : Page de garde du Dossier de Jugement
+  // Page 1 : Page de garde + Photo du/des suspect(s) + Résumé des faits
   const page1Elements = [
     image({
       src: PROCUREUR_LOGO,
@@ -94,93 +106,157 @@ function buildDoc() {
       font: 'cormorant', fontSize: 17, color: INK_SOFT, align: 'right',
     }),
     text({
-      text: 'DOSSIER DE JUGEMENT',
+      text: "DOSSIER D'ACCUSATION",
       x: M, y: 152, w: INNER_W, h: 42,
       font: 'cinzel', fontSize: 28, bold: true, align: 'center',
     }),
     zone({
       label: 'Affaire / Nom du prévenu',
-      x: M + 40, y: 194, w: INNER_W - 80, h: 38,
-      font: 'cinzel', fontSize: 21, align: 'center',
+      x: M + 40, y: 194, w: INNER_W - 80, h: 36,
+      font: 'cinzel', fontSize: 20, align: 'center',
     }),
-    sep({ y: 240, w: 460 }),
+    sep({ y: 234, w: 460 }),
 
+    // Colonne gauche : Victimes, Témoins, Suspects
     text({
       text: 'Nom et prénom des victime(s) présumée(s) :',
-      x: M, y: 286, w: INNER_W, h: 28,
-      font: 'eb-garamond', fontSize: 17, bold: true,
+      x: M, y: 276, w: LEFT_W, h: 26,
+      font: 'eb-garamond', fontSize: 16, bold: true,
     }),
     zone({
       label: 'Victime(s) présumée(s)',
-      x: M, y: 316, w: INNER_W, h: 66,
-      font: 'eb-garamond', fontSize: 16,
+      x: M, y: 302, w: LEFT_W, h: 66,
+      font: 'eb-garamond', fontSize: 15,
     }),
 
     text({
       text: 'Témoin(s) des faits reprochés :',
-      x: M, y: 394, w: INNER_W, h: 28,
-      font: 'eb-garamond', fontSize: 17, bold: true,
+      x: M, y: 376, w: LEFT_W, h: 26,
+      font: 'eb-garamond', fontSize: 16, bold: true,
     }),
     zone({
       label: 'Témoin(s) des faits reprochés',
-      x: M, y: 424, w: INNER_W, h: 112,
-      font: 'eb-garamond', fontSize: 16,
+      x: M, y: 402, w: LEFT_W, h: 94,
+      font: 'eb-garamond', fontSize: 15,
     }),
 
     text({
       text: 'Informations du/des suspect(s) présumé(s) :',
-      x: M, y: 548, w: INNER_W, h: 28,
-      font: 'eb-garamond', fontSize: 17, bold: true,
+      x: M, y: 504, w: LEFT_W, h: 26,
+      font: 'eb-garamond', fontSize: 16, bold: true,
     }),
     zone({
       label: 'Informations du/des suspect(s)',
-      x: M, y: 578, w: INNER_W, h: 74,
-      font: 'eb-garamond', fontSize: 16,
+      x: M, y: 530, w: LEFT_W, h: 86,
+      font: 'eb-garamond', fontSize: 15,
     }),
 
+    // Colonne droite : Photographie du/des suspect(s) (si disponible) + Date des faits
+    text({
+      text: 'Photographie du/des suspect(s)',
+      x: RIGHT_X, y: 276, w: RIGHT_W, h: 24,
+      font: 'eb-garamond', fontSize: 14, bold: true, align: 'center',
+    }),
+    imageZone({
+      label: 'Photographie du/des suspect(s) (si disponible)',
+      x: RIGHT_X, y: 302, w: RIGHT_W, h: 238,
+      fit: 'contain',
+    }),
     text({
       text: 'Date des fait(s) :',
-      x: M, y: 666, w: 170, h: 30,
-      font: 'eb-garamond', fontSize: 17, bold: true,
+      x: RIGHT_X, y: 550, w: RIGHT_W, h: 24,
+      font: 'eb-garamond', fontSize: 15, bold: true,
     }),
     zone({
       label: 'Date des fait(s)',
-      x: M + 165, y: 664, w: INNER_W - 165, h: 34,
-      font: 'eb-garamond', fontSize: 16,
+      x: RIGHT_X, y: 576, w: RIGHT_W, h: 40,
+      font: 'eb-garamond', fontSize: 15,
     }),
 
-    sep({ y: 710, w: 420 }),
+    sep({ y: 626, w: 420 }),
 
+    // Petit résumé des faits en première page
     text({
-      text: "Ouverture de procédure :",
-      x: M, y: 744, w: INNER_W, h: 26,
+      text: 'Résumé des faits :',
+      x: M, y: 666, w: INNER_W, h: 26,
+      font: 'eb-garamond', fontSize: 17, bold: true,
+    }),
+    zone({
+      label: 'Résumé des faits',
+      x: M, y: 694, w: INNER_W, h: 176,
+      font: 'eb-garamond', fontSize: 15,
+    }),
+
+    // Ouverture de procédure
+    text({
+      text: 'Ouverture de procédure :',
+      x: M, y: 882, w: INNER_W, h: 26,
       font: 'eb-garamond', fontSize: 17, bold: true,
     }),
     zone({
       label: 'Nom et qualité du Procureur',
-      x: M, y: 772, w: INNER_W, h: 34,
+      x: M, y: 910, w: INNER_W, h: 34,
       font: 'eb-garamond', fontSize: 16,
     }),
     text({
-      text: "En qualité de représentant(e) du Bureau du Procureur, au vu des éléments recueillis au présent dossier, ouvre une procédure pour les chefs d'accusation suivants :",
-      x: M, y: 810, w: INNER_W, h: 52,
-      font: 'eb-garamond', fontSize: 16,
+      text: "En qualité de représentant(e) du Bureau du Procureur, au vu des éléments recueillis au présent dossier, ouvre une procédure pour les chefs d'accusation détaillés ci-après.",
+      x: M, y: 950, w: INNER_W, h: 58,
+      font: 'eb-garamond', fontSize: 15,
     }),
+  ]
+
+  // Page 2 : Chefs d'accusation + Justification brève + Liste récapitulative des pièces
+  const page2Elements = [
+    image({
+      src: PROCUREUR_LOGO,
+      x: 349, y: 28, w: 96, h: 96,
+      opacity: 0.98,
+    }),
+    text({
+      text: "CHEFS D'ACCUSATION & PIÈCES",
+      x: M, y: 132, w: INNER_W, h: 36,
+      font: 'cinzel', fontSize: 22, bold: true, align: 'center',
+    }),
+    sep({ y: 172, w: 380 }),
 
     text({
-      text: "Chefs d'accusation :",
-      x: M, y: 870, w: INNER_W, h: 26,
+      text: "Chefs d'accusation retenus :",
+      x: M, y: 212, w: INNER_W, h: 26,
       font: 'eb-garamond', fontSize: 17, bold: true,
     }),
     zone({
       label: "Chefs d'accusation",
-      x: M, y: 898, w: INNER_W, h: 150,
-      font: 'eb-garamond', fontSize: 16,
+      x: M, y: 240, w: INNER_W, h: 196,
+      font: 'eb-garamond', fontSize: 15,
+    }),
+
+    text({
+      text: "Justification brève de chaque chef d'accusation retenu :",
+      x: M, y: 448, w: INNER_W, h: 26,
+      font: 'eb-garamond', fontSize: 17, bold: true,
+    }),
+    zone({
+      label: 'Justification brève (un motif par ligne)',
+      x: M, y: 476, w: INNER_W, h: 242,
+      font: 'eb-garamond', fontSize: 15,
+    }),
+
+    sep({ y: 728, w: 360 }),
+
+    text({
+      text: 'Liste récapitulative des pièces du dossier :',
+      x: M, y: 766, w: INNER_W, h: 26,
+      font: 'eb-garamond', fontSize: 17, bold: true,
+    }),
+    zone({
+      label: 'Liste récapitulative des pièces (ex. Pièce n°1 — Déposition...)',
+      x: M, y: 794, w: INNER_W, h: 256,
+      font: 'eb-garamond', fontSize: 15,
     }),
   ]
 
-  // Page 2 : Modèle de Pièce (duplicable autant de fois que nécessaire)
-  const page2Elements = [
+  // Page 3 : Modèle de Pièce (duplicable autant de fois que nécessaire via "+ Nouvelle pièce")
+  const page3Elements = [
     image({
       src: PROCUREUR_LOGO,
       x: 349, y: 28, w: 96, h: 96,
@@ -216,7 +292,8 @@ function buildDoc() {
 
   const pages = [
     { id: 'p-cover', background: DEFAULT_BG, elements: page1Elements },
-    { id: 'p-piece-1', background: DEFAULT_BG, elements: page2Elements },
+    { id: 'p-charges-pieces', background: DEFAULT_BG, elements: page2Elements },
+    { id: 'p-piece-1', background: DEFAULT_BG, elements: page3Elements },
   ]
 
   return {
@@ -229,10 +306,23 @@ function buildDoc() {
 }
 
 async function main() {
+  const presetId = 'preset-dossier-jugement-procureur'
+
+  // Preserve the user's current name in Supabase if the preset already exists
+  let presetName = "Dossier d'Accusation (vierge)"
+  const existingRes = await fetch(
+    `${SUPABASE_URL}/rest/v1/presets?id=eq.${presetId}&select=name`,
+    { headers: { apikey: SUPABASE_KEY } },
+  )
+  if (existingRes.ok) {
+    const rows = await existingRes.json()
+    if (rows[0]?.name) presetName = rows[0].name
+  }
+
   const doc = buildDoc()
   const row = {
-    id: 'preset-dossier-jugement-procureur',
-    name: 'Dossier de Jugement (vierge)',
+    id: presetId,
+    name: presetName,
     doc,
     updated_at: new Date().toISOString(),
   }

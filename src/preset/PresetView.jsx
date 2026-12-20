@@ -204,12 +204,19 @@ export default function PresetView() {
     setValues({ ...values, [elId]: newVal })
   }
 
+  const isPieceTemplatePage = (p) =>
+    !p?.continuationOf &&
+    (p?.elements || []).some((el) => /num[ée]ro\s+de\s+pi[èe]ce/i.test(el.label || ''))
+
   const handleAddPage = () => {
     // In Fill mode on a Procureur multi-page preset, "+ Nouvelle pièce" clones
-    // the Pièce template (Page 2) with fresh IDs and auto-numbers it.
+    // the Pièce template page with fresh IDs and auto-numbers it.
     if (view === 'fill' && doc.scope === 'procureur' && pages.length >= 2) {
+      const pieceTemplate = pages.find(isPieceTemplatePage)
       const templatePage =
-        pages.find((p, i) => i >= 1 && !p.continuationOf) || pages[pages.length - 1]
+        pieceTemplate ||
+        pages.find((p, i) => i >= 1 && !p.continuationOf) ||
+        pages[pages.length - 1]
       const cloned = clonePageWithFreshIds(templatePage)
       delete cloned.continuationOf
       delete cloned.contZoneId
@@ -218,8 +225,10 @@ export default function PresetView() {
         return clean
       })
 
-      // Count existing non-continuation pieces (pages after cover) to auto-number.
-      const existingPieces = pages.filter((p, i) => i >= 1 && !p.continuationOf).length
+      // Count existing piece pages to auto-number cleanly (even when cover spans 2 pages).
+      const existingPieces = pieceTemplate
+        ? pages.filter(isPieceTemplatePage).length
+        : pages.filter((p, i) => i >= 1 && !p.continuationOf).length
       const nextNum = existingPieces + 1
       const numZone = cloned.elements.find(
         (el) =>
@@ -854,9 +863,7 @@ export default function PresetView() {
             <div className="page-actions">
               <button type="button" className="page-btn primary" onClick={handleAddPage}>
                 {view === 'fill' && doc.scope === 'procureur' && pages.length >= 2
-                  ? (pages[1]?.elements || []).some((el) =>
-                      /num[ée]ro\s+de\s+pi[èe]ce/i.test(el.label || ''),
-                    )
+                  ? pages.some(isPieceTemplatePage)
                     ? '+ Nouvelle pièce'
                     : '+ Nouvelle page (modèle)'
                   : '+ Page vierge'}
