@@ -13,6 +13,7 @@ export const FOLDER_STATUSES = [
   { id: 'termine', label: 'Terminé', color: '#4caf50' },
   { id: 'en-cours', label: 'En cours', color: '#ff9800' },
   { id: 'non-traite', label: 'Non traité', color: '#e53935' },
+  { id: 'classe-sans-suite', label: 'Classé sans suite', color: '#9c7cf4' },
 ]
 
 const STATUS_ROW_ID = '__folder_statuses__'

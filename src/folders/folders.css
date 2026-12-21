@@ -161,6 +161,7 @@
 .folders-root .folder-tile.status-termine { border-left: 4px solid #4caf50; }
 .folders-root .folder-tile.status-en-cours { border-left: 4px solid #ff9800; }
 .folders-root .folder-tile.status-non-traite { border-left: 4px solid #e53935; }
+.folders-root .folder-tile.status-classe-sans-suite { border-left: 4px solid #9c7cf4; }
 
 .folders-root .status-dot {
   position: absolute;
