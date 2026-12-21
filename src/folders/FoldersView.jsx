@@ -297,6 +297,8 @@ export default function FoldersView() {
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [renaming, setRenaming] = useState(null) // { kind: 'folder'|'doc', id, value }
+  const [dragging, setDragging] = useState(null) // { kind: 'folder'|'doc', id }
+  const [dropTarget, setDropTarget] = useState(null) // null | 'grid' | 'root' | folderId
   const [busy, setBusy] = useState(false)
 
   const navigateTo = (folderId) => {
@@ -451,11 +453,21 @@ export default function FoldersView() {
           }),
       ),
     )
+    let okCount = 0
     for (const p of prepared) {
-      await addDocument({ folderId, ...p })
+      const saved = await addDocument({ folderId, ...p })
+      if (saved) okCount += 1
     }
     await refresh()
     setBusy(false)
+    if (okCount > 0) {
+      const destName = folderId
+        ? folders.find((f) => f.id === folderId)?.name || 'le dossier'
+        : 'Racine'
+      toast.success(
+        `${okCount} document${okCount > 1 ? 's' : ''} importé${okCount > 1 ? 's' : ''} dans « ${destName} ».`,
+      )
+    }
   }
 
   const handleUpload = (fileList) => uploadFiles(fileList, currentId)
@@ -485,48 +497,100 @@ export default function FoldersView() {
     a.click()
   }
 
+  const clearDragState = () => {
+    setDragging(null)
+    setDropTarget(null)
+  }
+
   const handleDragStartFolder = (e, id) => {
     e.dataTransfer.effectAllowed = 'move'
     e.dataTransfer.setData('application/x-folder-id', id)
+    e.dataTransfer.setData('text/plain', id)
+    setDragging({ kind: 'folder', id })
   }
   const handleDragStartDoc = (e, id) => {
     e.dataTransfer.effectAllowed = 'move'
     e.dataTransfer.setData('application/x-doc-id', id)
+    e.dataTransfer.setData('text/plain', id)
+    setDragging({ kind: 'doc', id })
+  }
+
+  const handleDragOverTarget = (e, targetKey) => {
+    e.preventDefault()
+    e.stopPropagation()
+    e.dataTransfer.dropEffect = e.dataTransfer.types?.includes('Files') ? 'copy' : 'move'
+    if (dropTarget !== targetKey) setDropTarget(targetKey)
+  }
+
+  const handleDragLeaveTarget = (e, targetKey) => {
+    if (!e.currentTarget.contains(e.relatedTarget)) {
+      setDropTarget((cur) => (cur === targetKey ? null : cur))
+    }
   }
 
   const handleDropOnFolder = async (e, folderId) => {
     e.preventDefault()
     e.stopPropagation()
-    const docId = e.dataTransfer.getData('application/x-doc-id')
-    const movedFolderId = e.dataTransfer.getData('application/x-folder-id')
+    const docId =
+      e.dataTransfer.getData('application/x-doc-id') ||
+      (dragging?.kind === 'doc' ? dragging.id : '')
+    const movedFolderId =
+      e.dataTransfer.getData('application/x-folder-id') ||
+      (dragging?.kind === 'folder' ? dragging.id : '')
+    const droppedFiles = e.dataTransfer.files
+    clearDragState()
+
+    const destName = folderId
+      ? folders.find((f) => f.id === folderId)?.name || 'le dossier'
+      : 'Racine'
+
     if (docId) {
+      const targetDoc = docs.find((d) => d.id === docId)
+      if ((targetDoc?.folderId || null) === (folderId || null)) return
       setBusy(true)
       await moveDocument(docId, folderId)
       await refresh()
       setBusy(false)
+      toast.success(`« ${targetDoc?.name || 'Document'} » déplacé dans « ${destName} ».`)
       return
     }
     if (movedFolderId && movedFolderId !== folderId) {
+      const targetFolder = folders.find((f) => f.id === movedFolderId)
+      if ((targetFolder?.parentId || null) === (folderId || null)) return
       setBusy(true)
-      await moveFolder(movedFolderId, folderId)
+      const moved = await moveFolder(movedFolderId, folderId)
       await refresh()
       setBusy(false)
+      if (moved) {
+        toast.success(`Dossier « ${targetFolder?.name || 'Dossier'} » déplacé dans « ${destName} ».`)
+      } else {
+        toast.error('Impossible de déplacer un dossier dans lui-même.')
+      }
       return
     }
-    if (e.dataTransfer.files?.length) {
-      await uploadFiles(e.dataTransfer.files, folderId)
+    if (droppedFiles?.length) {
+      await uploadFiles(droppedFiles, folderId)
     }
   }
 
   const handleDropOnCurrent = async (e) => {
     e.preventDefault()
-    if (e.dataTransfer.files?.length) {
-      await handleUpload(e.dataTransfer.files)
+    const droppedFiles = e.dataTransfer.files
+    const docId =
+      e.dataTransfer.getData('application/x-doc-id') ||
+      (dragging?.kind === 'doc' ? dragging.id : '')
+    const movedFolderId =
+      e.dataTransfer.getData('application/x-folder-id') ||
+      (dragging?.kind === 'folder' ? dragging.id : '')
+    clearDragState()
+
+    if (droppedFiles?.length) {
+      await handleUpload(droppedFiles)
       return
     }
-    const docId = e.dataTransfer.getData('application/x-doc-id')
-    const movedFolderId = e.dataTransfer.getData('application/x-folder-id')
     if (docId) {
+      const targetDoc = docs.find((d) => d.id === docId)
+      if ((targetDoc?.folderId || null) === (currentId || null)) return
       setBusy(true)
       await moveDocument(docId, currentId)
       await refresh()
@@ -539,16 +603,15 @@ export default function FoldersView() {
     }
   }
 
-  const dragOver = (e) => e.preventDefault()
-
   return (
     <div className="folders-root">
       <nav className="breadcrumb">
         <button
           type="button"
-          className={`crumb-btn ${currentId === null ? 'active' : ''}`}
+          className={`crumb-btn ${currentId === null ? 'active' : ''} ${dropTarget === 'root' ? 'is-drop-target' : ''}`}
           onClick={() => navigateTo(null)}
-          onDragOver={dragOver}
+          onDragOver={(e) => handleDragOverTarget(e, 'root')}
+          onDragLeave={(e) => handleDragLeaveTarget(e, 'root')}
           onDrop={(e) => handleDropOnFolder(e, null)}
         >
           Racine
@@ -558,9 +621,10 @@ export default function FoldersView() {
             <span>/</span>
             <button
               type="button"
-              className={`crumb-btn ${currentId === f.id ? 'active' : ''}`}
+              className={`crumb-btn ${currentId === f.id ? 'active' : ''} ${dropTarget === f.id ? 'is-drop-target' : ''}`}
               onClick={() => navigateTo(f.id)}
-              onDragOver={dragOver}
+              onDragOver={(e) => handleDragOverTarget(e, f.id)}
+              onDragLeave={(e) => handleDragLeaveTarget(e, f.id)}
               onDrop={(e) => handleDropOnFolder(e, f.id)}
             >
               {f.name}
@@ -632,8 +696,9 @@ export default function FoldersView() {
       </div>
 
       <div
-        className="folders-grid"
-        onDragOver={dragOver}
+        className={`folders-grid ${dropTarget === 'grid' ? 'is-drop-target' : ''}`}
+        onDragOver={(e) => handleDragOverTarget(e, 'grid')}
+        onDragLeave={(e) => handleDragLeaveTarget(e, 'grid')}
         onDrop={handleDropOnCurrent}
       >
         {loading ? (
@@ -687,13 +752,17 @@ export default function FoldersView() {
           if (counts.docs > 0)
             countParts.push(`${counts.docs} fichier${counts.docs > 1 ? 's' : ''}`)
           const isRenaming = renaming?.kind === 'folder' && renaming.id === f.id
+          const isBeingDragged = dragging?.kind === 'folder' && dragging.id === f.id
+          const isDropHere = dropTarget === f.id && !isBeingDragged
           return (
             <div
               key={f.id}
-              className={`tile folder-tile status-${stat}`}
+              className={`tile folder-tile status-${stat} ${isBeingDragged ? 'is-dragging' : ''} ${isDropHere ? 'is-drop-target' : ''}`}
               draggable={!isRenaming}
               onDragStart={(e) => handleDragStartFolder(e, f.id)}
-              onDragOver={dragOver}
+              onDragEnd={clearDragState}
+              onDragOver={(e) => handleDragOverTarget(e, f.id)}
+              onDragLeave={(e) => handleDragLeaveTarget(e, f.id)}
               onDrop={(e) => handleDropOnFolder(e, f.id)}
               onClick={() => {
                 if (!isRenaming) navigateTo(f.id)
@@ -764,12 +833,14 @@ export default function FoldersView() {
 
         {childDocs.map((d) => {
           const isRenaming = renaming?.kind === 'doc' && renaming.id === d.id
+          const isBeingDragged = dragging?.kind === 'doc' && dragging.id === d.id
           return (
             <div
               key={d.id}
-              className="tile doc-tile"
+              className={`tile doc-tile ${isBeingDragged ? 'is-dragging' : ''}`}
               draggable={!isRenaming}
               onDragStart={(e) => handleDragStartDoc(e, d.id)}
+              onDragEnd={clearDragState}
               onClick={() => {
                 if (!isRenaming) setPreview(d)
               }}
