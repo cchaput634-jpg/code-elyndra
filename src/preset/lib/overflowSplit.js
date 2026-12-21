@@ -433,3 +433,167 @@ export function reflowOverflowIfNeeded(pages, values, elId, rawValue) {
     lastPageIndex: pageIdx + contPages.length,
   }
 }
+
+/**
+ * Places 1..N images (e.g. rendered pages of a multi-page PDF) into `elId`.
+ * - Page 1 goes into `elId` on its page.
+ * - Pages 2..N automatically create continuation pages right after, reusing top
+ *   logos and moving any bottom footer elements (e.g. Qualité + Signature) to
+ *   the bottom of the last continuation page.
+ * Returns `{ pages, values, lastPageIndex }` or `null` if element not found.
+ */
+export function applyMultiPageImages(pages, values, elId, imageDataUrls) {
+  const urls = Array.isArray(imageDataUrls) ? imageDataUrls.filter(Boolean) : []
+  if (urls.length === 0) return null
+
+  let pageIdx = -1
+  let el = null
+  for (let i = 0; i < pages.length; i++) {
+    const found = (pages[i].elements || []).find((e) => e.id === elId)
+    if (found) {
+      pageIdx = i
+      el = found
+      break
+    }
+  }
+  if (pageIdx < 0 || !el || (el.kind !== 'zone' && el.kind !== 'image-zone')) {
+    return null
+  }
+
+  const makeVal = (src, prevVal) => {
+    if (el.kind === 'image-zone') return src
+    const prevText = valueText(prevVal)
+    const prevFont = valueFont(prevVal)
+    return { kind: 'image', src, text: prevText, ...(prevFont ? { font: prevFont } : {}) }
+  }
+
+  // If this page is the root of an existing continuation chain, clean up old
+  // continuation pages and restore any moved footer elements first.
+  const basePage = pages[pageIdx]
+  const rootId = basePage.continuationOf || basePage.id
+  let workingPages = pages
+  let workingValues = { ...values }
+
+  const existingChain = findChain(pages, pageIdx)
+  if (existingChain && existingChain.rootIdx === pageIdx) {
+    const { contIndices } = existingChain
+    const restoredFooters = []
+    for (const ci of contIndices) {
+      const cp = pages[ci]
+      if (cp.contZoneId) delete workingValues[cp.contZoneId]
+      for (const item of cp.elements || []) {
+        if (item._movedFromPage === rootId) restoredFooters.push(stripMovedMeta(item))
+      }
+    }
+    const cleanedRoot = {
+      ...basePage,
+      elements: [
+        ...(basePage.elements || []).map((item) =>
+          item.id === el.id && item._origH
+            ? stripOrigHeight({ ...item, h: item._origH })
+            : item,
+        ),
+        ...restoredFooters,
+      ],
+    }
+    const contSet = new Set(contIndices)
+    workingPages = pages
+      .map((p, idx) => (idx === pageIdx ? cleanedRoot : p))
+      .filter((_, idx) => !contSet.has(idx))
+  }
+
+  const sourcePage = workingPages[pageIdx]
+  const sourceEl = (sourcePage.elements || []).find((e) => e.id === el.id) || el
+
+  // Single image: just fill the target zone without adding continuation pages.
+  if (urls.length === 1) {
+    workingValues[sourceEl.id] = makeVal(urls[0], workingValues[sourceEl.id])
+    return {
+      pages: workingPages,
+      values: workingValues,
+      lastPageIndex: pageIdx,
+    }
+  }
+
+  // Multi-page PDF: place page 1 on sourcePage and pages 2..N on continuation pages.
+  const bodyBottom = sourceEl.y + sourceEl.h
+  const footerEls = (sourcePage.elements || []).filter(
+    (other) => other.id !== sourceEl.id && other.y >= bodyBottom - 10,
+  )
+  const footerIds = new Set(footerEls.map((f) => f.id))
+  const taggedFooterEls = footerEls.map((f) => ({
+    ...structuredClone(f),
+    _movedFromPage: rootId,
+  }))
+
+  const topLogos = (sourcePage.elements || []).filter(
+    (other) => other.kind === 'image' && other.y < 140,
+  )
+
+  const maxFooterY =
+    footerEls.length > 0
+      ? Math.max(...footerEls.map((f) => f.y + f.h))
+      : bodyBottom
+  const expandedFirstH =
+    footerEls.length > 0 ? Math.max(sourceEl.h, maxFooterY - sourceEl.y) : sourceEl.h
+
+  const updatedSourcePage = {
+    ...sourcePage,
+    elements: (sourcePage.elements || [])
+      .filter((other) => !footerIds.has(other.id))
+      .map((other) =>
+        other.id === sourceEl.id
+          ? { ...other, _origH: other._origH || other.h, h: expandedFirstH }
+          : other,
+      ),
+  }
+
+  workingValues[sourceEl.id] = makeVal(urls[0], workingValues[sourceEl.id])
+
+  const contTopY = topLogos.length > 0 ? 142 : 78
+  const footerTopY =
+    footerEls.length > 0 ? Math.min(...footerEls.map((f) => f.y)) : 1030
+  const contHWithFooter = Math.max(400, footerTopY - contTopY - 18)
+  const contHFull = Math.max(contHWithFooter, maxFooterY - contTopY)
+
+  const contPages = []
+  for (let i = 1; i < urls.length; i++) {
+    const isLast = i === urls.length - 1
+    const contZoneId = `${sourceEl.kind === 'image-zone' ? 'iz' : 'z'}-cont-${uid()}`
+    const contLogos = topLogos.map((logo) => ({
+      ...structuredClone(logo),
+      id: `i-cont-${uid()}`,
+    }))
+    const baseLabel = (sourceEl.label || 'Suite').replace(/\s*\(suite.*?\)$/i, '')
+    const contZone = {
+      ...stripOrigHeight(sourceEl),
+      id: contZoneId,
+      label: `${baseLabel} (suite ${i + 1}/${urls.length})`,
+      y: contTopY,
+      h: isLast && taggedFooterEls.length > 0 ? contHWithFooter : contHFull,
+    }
+    workingValues[contZoneId] = makeVal(urls[i], '')
+    contPages.push({
+      id: `p-cont-${uid()}`,
+      continuationOf: rootId,
+      contZoneId,
+      background: sourcePage.background,
+      elements: isLast
+        ? [...contLogos, contZone, ...taggedFooterEls.map((f) => structuredClone(f))]
+        : [...contLogos, contZone],
+    })
+  }
+
+  const nextPages = [
+    ...workingPages.slice(0, pageIdx),
+    updatedSourcePage,
+    ...contPages,
+    ...workingPages.slice(pageIdx + 1),
+  ]
+
+  return {
+    pages: nextPages,
+    values: workingValues,
+    lastPageIndex: pageIdx + contPages.length,
+  }
+}

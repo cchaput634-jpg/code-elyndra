@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { listDocuments, pathTo } from '../../folders/lib/storage.js'
-import { convertDocument } from '../../utils/convert.js'
+import { renderPdfToDataUrls } from '../../utils/convert.js'
 import { normalize } from '../../utils/normalize.js'
 
 function blobToDataUrl(blob) {
@@ -74,11 +74,10 @@ export default function FolderImagePicker({ folders = [], onSelect, onClose }) {
     setPickingId(d.id)
     setError('')
     try {
-      if (d.mime === 'application/pdf') {
-        const pages = await convertDocument(d, 'png')
-        if (!pages.length) throw new Error('PDF vide')
-        const dataUrl = await blobToDataUrl(pages[0].blob)
-        onSelect(dataUrl)
+      if (d.mime === 'application/pdf' || /\.pdf$/i.test(d.name || '')) {
+        const urls = await renderPdfToDataUrls(d.src)
+        if (!urls.length) throw new Error('PDF vide')
+        onSelect(urls.length === 1 ? urls[0] : urls)
         onClose()
         return
       }

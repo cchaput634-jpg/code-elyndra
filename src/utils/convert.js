@@ -119,6 +119,37 @@ async function getPdfJs() {
   return pdfjsPromise
 }
 
+// Renders every page of a PDF (File/Blob, ArrayBuffer, or URL string) into
+// crisp JPEG data URLs so multi-page PDFs can be split across preset pages.
+export async function renderPdfToDataUrls(source, scale = 1.8) {
+  const pdfjsLib = await getPdfJs()
+  let data
+  if (typeof source === 'string') {
+    const res = await fetch(source)
+    if (!res.ok) throw new Error(`Impossible de charger le PDF (${res.status})`)
+    data = await res.arrayBuffer()
+  } else if (source instanceof Blob) {
+    data = await source.arrayBuffer()
+  } else {
+    data = source
+  }
+  const pdf = await pdfjsLib.getDocument({ data }).promise
+  const urls = []
+  for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+    const page = await pdf.getPage(pageNum)
+    const viewport = page.getViewport({ scale })
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.ceil(viewport.width)
+    canvas.height = Math.ceil(viewport.height)
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    await page.render({ canvasContext: ctx, viewport }).promise
+    urls.push(canvas.toDataURL('image/jpeg', 0.92))
+  }
+  return urls
+}
+
 // Converts an existing document (PDF or image) to the requested target format
 // ('jpeg', 'png', or 'pdf'). Returns an array of converted files
 // [{ blob, name, mime, size }] (multiple items for multi-page PDF -> image).

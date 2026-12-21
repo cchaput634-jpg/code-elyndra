@@ -6,7 +6,7 @@ import DesignSidebar from './components/DesignSidebar.jsx'
 import FillSidebar from './components/FillSidebar.jsx'
 import Library from './components/Library.jsx'
 import { pageSize, DEFAULT_BG } from './lib/constants.js'
-import { reflowOverflowIfNeeded } from './lib/overflowSplit.js'
+import { applyMultiPageImages, reflowOverflowIfNeeded } from './lib/overflowSplit.js'
 import { canvasToExport, triggerBlobDownload } from '../utils/convert.js'
 import './preset.css'
 import {
@@ -316,6 +316,22 @@ export default function PresetView() {
     }
     const updated = { ...values, [elId]: newVal }
     setValues(applyAutoSync(pages, updated))
+  }
+
+  const handleFillImages = (elId, imageDataUrls) => {
+    const res = applyMultiPageImages(pages, values, elId, imageDataUrls)
+    if (!res) return
+    setDoc({
+      ...doc,
+      pages: res.pages,
+      background: res.pages[0]?.background ?? null,
+      elements: res.pages[0]?.elements || [],
+    })
+    setValues(res.values)
+    setDirty(true)
+    if (imageDataUrls.length > 1) {
+      toast.success(`PDF importé et divisé sur ${imageDataUrls.length} pages.`)
+    }
   }
 
   const handleAddPage = () => {
@@ -1109,6 +1125,7 @@ export default function PresetView() {
                         }}
                         onChange={(elId, patch) => patchElementOnPage(idx, elId, patch)}
                         onFillChange={handleFillValue}
+                        onFillImages={handleFillImages}
                         onAddElement={(partial) => addElementOnPage(idx, partial)}
                         canvasRef={(el) => {
                           canvasRefs.current[idx] = el
@@ -1141,6 +1158,7 @@ export default function PresetView() {
                 pageCount={pages.length}
                 values={values}
                 onFill={handleFillValue}
+                onFillImages={handleFillImages}
                 onSaveInstance={handleSaveInstance}
                 onDownload={handleDownload}
                 onSaveToFolder={handleSaveToFolder}

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Rnd } from 'react-rnd'
 import { pageSize, fontStackOf } from '../lib/constants.js'
 import { valueText, valueFont, isImageValue, valueImage } from '../lib/presets.js'
+import { renderPdfToDataUrls } from '../../utils/convert.js'
 import MarkerRedaction from './MarkerRedaction.jsx'
 
 const MIN_FONT_SIZE = 6
@@ -53,6 +54,7 @@ export default function Canvas({
   onSelect,
   onChange,
   onFillChange,
+  onFillImages,
   onAddElement,
   canvasRef,
   scale = 0.65,
@@ -231,6 +233,7 @@ export default function Canvas({
             onSelect={() => onSelect(el.id)}
             onChange={(patch) => onChange(el.id, patch)}
             onFill={(v) => onFillChange(el.id, v)}
+            onFillImages={onFillImages ? (urls) => onFillImages(el.id, urls) : undefined}
           />
         ))}
 
@@ -263,7 +266,7 @@ export default function Canvas({
   )
 }
 
-function ElementView({ el, mode, selected, value, onSelect, onChange, onFill, scale = 1 }) {
+function ElementView({ el, mode, selected, value, onSelect, onChange, onFill, onFillImages, scale = 1 }) {
   const isZone = el.kind === 'zone'
   const isImageZone = el.kind === 'image-zone'
   const isImage = el.kind === 'image'
@@ -272,6 +275,24 @@ function ElementView({ el, mode, selected, value, onSelect, onChange, onFill, sc
   const textRef = useRef(null)
   const fitRef = useRef(null)
   const imageZoneInputRef = useRef(null)
+
+  const handlePickedFile = async (f, applySingle) => {
+    if (!f) return
+    const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '')
+    if (isPdf) {
+      try {
+        const urls = await renderPdfToDataUrls(f)
+        if (urls.length > 1 && onFillImages) onFillImages(urls)
+        else if (urls.length > 0) applySingle(urls[0])
+      } catch (err) {
+        console.error('Canvas renderPdfToDataUrls', err)
+      }
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => applySingle(String(reader.result))
+    reader.readAsDataURL(f)
+  }
 
   useEffect(() => {
     if (editing && textRef.current) {
@@ -376,15 +397,12 @@ function ElementView({ el, mode, selected, value, onSelect, onChange, onFill, sc
           <input
             ref={imageZoneInputRef}
             type="file"
-            accept="image/*"
+            accept="image/*,application/pdf,.pdf"
             hidden
             onChange={(e) => {
               const f = e.target.files?.[0]
-              if (!f) return
-              const reader = new FileReader()
-              reader.onload = () => updateImg(String(reader.result))
-              reader.readAsDataURL(f)
               e.target.value = ''
+              handlePickedFile(f, updateImg)
             }}
           />
           <button
@@ -484,15 +502,12 @@ function ElementView({ el, mode, selected, value, onSelect, onChange, onFill, sc
             <input
               ref={imageZoneInputRef}
               type="file"
-              accept="image/*"
+              accept="image/*,application/pdf,.pdf"
               hidden
               onChange={(e) => {
                 const f = e.target.files?.[0]
-                if (!f) return
-                const reader = new FileReader()
-                reader.onload = () => onFill(String(reader.result))
-                reader.readAsDataURL(f)
                 e.target.value = ''
+                handlePickedFile(f, (src) => onFill(src))
               }}
             />
             <button

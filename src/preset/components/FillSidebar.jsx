@@ -12,7 +12,7 @@ import {
   valueImage,
 } from '../lib/presets.js'
 import { FOLDER_STATUSES, pathTo } from '../../folders/lib/storage.js'
-import { EXPORT_FORMATS, formatMeta } from '../../utils/convert.js'
+import { EXPORT_FORMATS, formatMeta, renderPdfToDataUrls } from '../../utils/convert.js'
 import FolderImagePicker from './FolderImagePicker.jsx'
 
 const ALL_ARTICLES = SECTIONS.flatMap((sec) =>
@@ -160,6 +160,7 @@ export default function FillSidebar({
   pageCount = 1,
   values,
   onFill,
+  onFillImages,
   onSaveInstance,
   onDownload,
   onSaveToFolder,
@@ -172,9 +173,40 @@ export default function FillSidebar({
   const [folderSearch, setFolderSearch] = useState('')
   const [folderStatusFilter, setFolderStatusFilter] = useState('all')
   const [exportFormat, setExportFormat] = useState('pdf')
-  const [pickerTarget, setPickerTarget] = useState(null) // { onPick: (src) => void }
+  const [pickerTarget, setPickerTarget] = useState(null) // { onPick: (srcOrArr) => void }
+  const [pdfBusyZone, setPdfBusyZone] = useState(null)
   const zones = doc.elements.filter((e) => e.kind === 'zone' || e.kind === 'image-zone')
   const currentFormat = formatMeta(exportFormat)
+
+  const handleLocalImageOrPdf = async (zId, file, setSingle) => {
+    if (!file) return
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '')
+    if (isPdf) {
+      setPdfBusyZone(zId)
+      try {
+        const urls = await renderPdfToDataUrls(file)
+        if (urls.length > 1 && onFillImages) onFillImages(zId, urls)
+        else if (urls.length > 0) setSingle(urls[0])
+      } catch (err) {
+        console.error('renderPdfToDataUrls', err)
+      } finally {
+        setPdfBusyZone(null)
+      }
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => setSingle(String(reader.result))
+    reader.readAsDataURL(file)
+  }
+
+  const handlePickedFromFolder = (zId, picked, setSingle) => {
+    if (Array.isArray(picked)) {
+      if (picked.length > 1 && onFillImages) onFillImages(zId, picked)
+      else if (picked.length > 0) setSingle(picked[0])
+    } else if (picked) {
+      setSingle(picked)
+    }
+  }
 
   const filteredFolders = useMemo(() => {
     const q = normalize(folderSearch.trim())
@@ -222,26 +254,30 @@ export default function FillSidebar({
                     <label className="file-btn">
                       <input
                         type="file"
-                        accept="image/*"
+                        accept="image/*,application/pdf,.pdf"
                         hidden
                         onChange={(e) => {
                           const f = e.target.files?.[0]
-                          if (!f) return
-                          const reader = new FileReader()
-                          reader.onload = () => onFill(z.id, String(reader.result))
-                          reader.readAsDataURL(f)
                           e.target.value = ''
+                          handleLocalImageOrPdf(z.id, f, (src) => onFill(z.id, src))
                         }}
                       />
                       <span>
-                        {values[z.id] ? "Changer l'image (PC)" : "Importer une image (PC)"}
+                        {pdfBusyZone === z.id
+                          ? 'Conversion du PDF…'
+                          : values[z.id]
+                            ? 'Changer image / PDF (PC)'
+                            : 'Importer image / PDF (PC)'}
                       </span>
                     </label>
                     <button
                       type="button"
                       className="btn"
                       onClick={() =>
-                        setPickerTarget({ onPick: (src) => onFill(z.id, src) })
+                        setPickerTarget({
+                          onPick: (picked) =>
+                            handlePickedFromFolder(z.id, picked, (src) => onFill(z.id, src)),
+                        })
                       }
                     >
                       📁 Choisir depuis un dossier
@@ -332,26 +368,30 @@ export default function FillSidebar({
                       <label className="file-btn">
                         <input
                           type="file"
-                          accept="image/*"
+                          accept="image/*,application/pdf,.pdf"
                           hidden
                           onChange={(e) => {
                             const f = e.target.files?.[0]
-                            if (!f) return
-                            const reader = new FileReader()
-                            reader.onload = () => setImageSrc(String(reader.result))
-                            reader.readAsDataURL(f)
                             e.target.value = ''
+                            handleLocalImageOrPdf(z.id, f, setImageSrc)
                           }}
                         />
                         <span>
-                          {imgSrc ? "Changer l'image (PC)" : 'Importer une image (PC)'}
+                          {pdfBusyZone === z.id
+                            ? 'Conversion du PDF…'
+                            : imgSrc
+                              ? 'Changer image / PDF (PC)'
+                              : 'Importer image / PDF (PC)'}
                         </span>
                       </label>
                       <button
                         type="button"
                         className="btn"
                         onClick={() =>
-                          setPickerTarget({ onPick: (src) => setImageSrc(src) })
+                          setPickerTarget({
+                            onPick: (picked) =>
+                              handlePickedFromFolder(z.id, picked, setImageSrc),
+                          })
                         }
                       >
                         📁 Choisir depuis un dossier
