@@ -194,7 +194,7 @@ function DocxPreview({ src }) {
   )
 }
 
-function PreviewWindow({ preview, onClose, onDownload, onConvert }) {
+function PreviewWindow({ preview, onClose, onDownload, onConvert, onMove }) {
   const defaultW = Math.min(1000, Math.max(320, (typeof window !== 'undefined' ? window.innerWidth : 800) - 40))
   const defaultH = Math.min(760, Math.max(360, (typeof window !== 'undefined' ? window.innerHeight : 600) - 80))
   const [maximized, setMaximized] = useState(false)
@@ -236,6 +236,11 @@ function PreviewWindow({ preview, onClose, onDownload, onConvert }) {
         <header className="overlay-head">
           <h3>{preview.name}</h3>
           <div className="row">
+            {onMove ? (
+              <button type="button" className="tiny" onClick={onMove}>
+                Déplacer
+              </button>
+            ) : null}
             {availableTargetFormats(preview.mime).length > 0 ? (
               <button type="button" className="tiny" onClick={onConvert}>
                 Convertir
@@ -283,6 +288,158 @@ function iconFor(mime, name = '') {
   return '📄'
 }
 
+function MoveModal({ item, folders, statuses, onMove, onClose }) {
+  const [query, setQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [moving, setMoving] = useState(false)
+
+  // If moving a folder, exclude itself and all its descendants to avoid cycles.
+  const excludedIds = useMemo(() => {
+    const set = new Set()
+    if (item.kind !== 'folder') return set
+    set.add(item.id)
+    let added = true
+    while (added) {
+      added = false
+      for (const f of folders) {
+        if (f.parentId && set.has(f.parentId) && !set.has(f.id)) {
+          set.add(f.id)
+          added = true
+        }
+      }
+    }
+    return set
+  }, [item, folders])
+
+  const currentParentId =
+    item.kind === 'doc' ? item.folderId || null : item.parentId || null
+
+  const filteredFolders = useMemo(() => {
+    const q = normalize(query.trim())
+    return folders
+      .filter((f) => !excludedIds.has(f.id))
+      .map((f) => {
+        const path = pathTo(f.id, folders)
+          .map((p) => p.name)
+          .join(' › ')
+        const stat = statuses[f.id] || 'autre'
+        const statDef =
+          FOLDER_STATUSES.find((s) => s.id === stat) || FOLDER_STATUSES[0]
+        return { ...f, path, stat, statDef }
+      })
+      .filter((f) => {
+        if (statusFilter !== 'all' && f.stat !== statusFilter) return false
+        if (q && !normalize(f.path).includes(q)) return false
+        return true
+      })
+      .sort((a, b) => a.path.localeCompare(b.path, 'fr'))
+  }, [folders, excludedIds, statuses, query, statusFilter])
+
+  const pickDest = async (destFolderId) => {
+    if (moving || destFolderId === currentParentId) return
+    setMoving(true)
+    await onMove(destFolderId)
+    setMoving(false)
+    onClose()
+  }
+
+  return (
+    <div
+      className="convert-backdrop"
+      onClick={() => !moving && onClose()}
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className="convert-box move-modal" onClick={(e) => e.stopPropagation()}>
+        <header className="convert-head">
+          <h3>Déplacer « {item.name} »</h3>
+          <button
+            type="button"
+            className="tiny"
+            disabled={moving}
+            onClick={onClose}
+          >
+            Fermer
+          </button>
+        </header>
+
+        <div className="move-filters">
+          <input
+            type="text"
+            className="folders-search"
+            placeholder="Rechercher un dossier de destination…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            autoFocus
+          />
+          <div className="status-filter-row" role="group" aria-label="Filtrer par statut">
+            <button
+              type="button"
+              className={`filter-pill ${statusFilter === 'all' ? 'on' : ''}`}
+              onClick={() => setStatusFilter('all')}
+            >
+              Tous
+            </button>
+            {FOLDER_STATUSES.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                className={`filter-pill ${statusFilter === s.id ? 'on' : ''}`}
+                onClick={() => setStatusFilter(s.id)}
+              >
+                <span className="filter-dot" style={{ background: s.color }} />
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="move-folder-list">
+          {!query.trim() && statusFilter === 'all' ? (
+            <button
+              type="button"
+              className={`move-folder-item ${currentParentId === null ? 'is-current' : ''}`}
+              disabled={moving || currentParentId === null}
+              onClick={() => pickDest(null)}
+            >
+              <span>📁 Racine (Dossiers)</span>
+              {currentParentId === null ? (
+                <span className="move-badge">Actuel</span>
+              ) : null}
+            </button>
+          ) : null}
+          {filteredFolders.length === 0 ? (
+            <div className="move-empty">Aucun dossier ne correspond.</div>
+          ) : (
+            filteredFolders.map((f) => {
+              const isCurrent = currentParentId === f.id
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  className={`move-folder-item ${isCurrent ? 'is-current' : ''}`}
+                  disabled={moving || isCurrent}
+                  onClick={() => pickDest(f.id)}
+                  title={f.path}
+                >
+                  <span className="move-folder-label">
+                    <span
+                      className="filter-dot"
+                      style={{ background: f.statDef.color }}
+                    />
+                    <span className="move-folder-path">{f.path}</span>
+                  </span>
+                  {isCurrent ? <span className="move-badge">Actuel</span> : null}
+                </button>
+              )
+            })
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function FoldersView() {
   const { toast, confirm: askConfirm } = useUi()
   const [folders, setFolders] = useState([])
@@ -293,6 +450,7 @@ export default function FoldersView() {
   const [currentId, setCurrentId] = useState(null)
   const [preview, setPreview] = useState(null)
   const [converting, setConverting] = useState(null)
+  const [movingItem, setMovingItem] = useState(null) // { kind: 'doc'|'folder', ... }
   const [newFolderName, setNewFolderName] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
@@ -495,6 +653,31 @@ export default function FoldersView() {
     a.download = doc.name
     a.target = '_blank'
     a.click()
+  }
+
+  const handleMoveItemTo = async (item, destFolderId) => {
+    const destName = destFolderId
+      ? folders.find((f) => f.id === destFolderId)?.name || 'le dossier'
+      : 'Racine'
+    setBusy(true)
+    if (item.kind === 'doc') {
+      await moveDocument(item.id, destFolderId)
+      await refresh()
+      setBusy(false)
+      if (preview?.id === item.id) {
+        setPreview((p) => (p ? { ...p, folderId: destFolderId } : null))
+      }
+      toast.success(`« ${item.name} » déplacé dans « ${destName} ».`)
+    } else {
+      const ok = await moveFolder(item.id, destFolderId)
+      await refresh()
+      setBusy(false)
+      if (ok) {
+        toast.success(`Dossier « ${item.name} » déplacé dans « ${destName} ».`)
+      } else {
+        toast.error('Impossible de déplacer un dossier dans lui-même.')
+      }
+    }
   }
 
   const clearDragState = () => {
@@ -819,6 +1002,13 @@ export default function FoldersView() {
                 <button
                   type="button"
                   className="tiny"
+                  onClick={() => setMovingItem({ kind: 'folder', ...f })}
+                >
+                  Déplacer
+                </button>
+                <button
+                  type="button"
+                  className="tiny"
                   onClick={() => startRename('folder', f.id, f.name)}
                 >
                   Renommer
@@ -869,6 +1059,13 @@ export default function FoldersView() {
               )}
               <div className="tile-meta">{formatSize(d.size)}</div>
               <div className="tile-actions" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  className="tiny"
+                  onClick={() => setMovingItem({ kind: 'doc', ...d })}
+                >
+                  Déplacer
+                </button>
                 {availableTargetFormats(d.mime).length > 0 ? (
                   <button type="button" className="tiny" onClick={() => setConverting(d)}>
                     Convertir
@@ -899,6 +1096,7 @@ export default function FoldersView() {
           onClose={() => setPreview(null)}
           onDownload={() => handleDownload(preview)}
           onConvert={() => setConverting(preview)}
+          onMove={() => setMovingItem({ kind: 'doc', ...preview })}
         />
       ) : null}
 
@@ -907,6 +1105,16 @@ export default function FoldersView() {
           doc={converting}
           onClose={() => setConverting(null)}
           onSaved={refresh}
+        />
+      ) : null}
+
+      {movingItem ? (
+        <MoveModal
+          item={movingItem}
+          folders={folders}
+          statuses={statuses}
+          onMove={(destId) => handleMoveItemTo(movingItem, destId)}
+          onClose={() => setMovingItem(null)}
         />
       ) : null}
     </div>
